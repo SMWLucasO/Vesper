@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    name: Windows x64
+    runs-on: windows-2025
+    timeout-minutes: 15
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore Vesper.slnx
+
+      - name: Build with warnings as errors
+        run: dotnet build Vesper.slnx -c Release --no-restore -warnaserror
+
+      - name: Set up media tools and synthetic video
+        run: ./eng/New-TestMedia.ps1 -Directory "$env:RUNNER_TEMP/vesper-media"
+
+      - name: Run unit and loopback integration tests
+        run: dotnet test Vesper.slnx -c Release --no-build --logger trx --results-directory artifacts/results
+
+      - name: Play a local file on a simulated receiver
+        run: dotnet run --project tests/UiSmoke -c Release --no-build -- --verify "$env:VESPER_TEST_CLIP"
+
+      - name: Check native controls at three window sizes
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          dotnet run --project tests/UiSmoke -c Release --no-build -- artifacts/ui/compact 694 414
+          dotnet run --project tests/UiSmoke -c Release --no-build -- artifacts/ui/default 896 498
+          dotnet run --project tests/UiSmoke -c Release --no-build -- artifacts/ui/wide 1180 520
+
+      - name: Package the Windows app
+        run: ./publish.ps1 -OutputDirectory artifacts/publish
+
+      - name: Save test reports and native previews
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-test-results
+          path: |
+            artifacts/results/*.trx
+            artifacts/ui/**/*.png
+          retention-days: 7
