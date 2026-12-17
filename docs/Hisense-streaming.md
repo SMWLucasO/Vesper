@@ -67,6 +67,8 @@ On 17 December 2026 the published desktop player sent the saved [Black Forest vi
 
 This run covers the whole 21:53 clip. It includes a one-second interval near 15:58 with approximately 42 Mbps of source data. The result is evidence for this file, receiver and connection. The app cannot detect every dropped frame or guarantee performance under different radio conditions.
 
+The [README chart](images/wireless-4k.svg) uses 129 complete ten-second intervals from the PC's TCP sender. For each interval, the change in `tcp_sent_bytes` is multiplied by eight and divided by elapsed seconds and one million. The plotted rates span 10.11 to 34.09 Mbps. The clock on this chart starts at the first available socket sample, roughly two seconds after launch. The final partial interval is omitted. Transfers can finish ahead of the TV clock. These rates describe data sent by the PC, including retransmissions. They cannot tell us the size of the TV's buffer.
+
 ### Transport format negotiation
 
 [Hisense's specifications](https://it.hisense.com/prodotti/tv/tv-qled/TV-SET-50A72NQ-HSN/p/000000000020013327) list TS as a playback format. That alone doesn't tell a PC which HTTP type the remote player accepts. The [UPnP ConnectionManager specification, pages 12–13](https://openconnectivity.org/wp-content/uploads/2015/11/UPnP-av-ConnectionManager-v1-Service-20020625.pdf#page=12) describes matching the receiver's transport and content format. [Jellyfin's DLNA implementation](https://github.com/jellyfin/jellyfin-plugin-dlna/blob/master/src/Jellyfin.Plugin.Dlna/Profiles/Xml/LG%20Smart%20TV.xml#L79-L86) illustrates why the same TS container can require different MIME types on different TVs.
