@@ -14,14 +14,6 @@ using Microsoft.Win32.SafeHandles;
 
 namespace Vesper.Server;
 
-/// <summary>One snapshot of the newest video GET. The HTTP range and TCP counters have different scopes.</summary>
-public sealed record MediaTransfer(long Id, long Offset, long? Length, TransferSample? Socket,
-    bool Interrupted, int? MaxRetrySeconds)
-{
-    /// <summary>Zero when Windows accepted the video flow, a Win32 error on refusal, or null if pending or unavailable.</summary>
-    public int? VideoQosResult { get; init; }
-}
-
 /// <summary>One video, exposed to one receiver for the lifetime of a cast.</summary>
 public sealed class MediaServer : IAsyncDisposable
 {
@@ -46,36 +38,17 @@ public sealed class MediaServer : IAsyncDisposable
     private bool _disposed;
     private volatile bool _hasRequests;
     private long _bytesSent;
-    private sealed record Request(long Id, long Offset, long? Length, Socket? Socket, int? MaxRetrySeconds,
-        VideoQos? Qos, AdaptiveDelivery? Adaptive);
-    private volatile Request? _current;
-    private readonly Lock _transferGate = new();
-    private long _nextTransfer;
-    private long _interrupted;
+    private readonly TransferTracker _transfers = new();
+
     /// <summary>Identifies the newest media GET if it broke before the requested stream reached EOF.</summary>
-    public long InterruptedTransfer
-    {
-        get
-        {
-            long id = Interlocked.Read(ref _interrupted);
-            return id == Interlocked.Read(ref _nextTransfer) ? id : 0;
-        }
-    }
+    public long InterruptedTransfer => _transfers.InterruptedTransfer;
 
     public Uri Url { get; private set; } = null!;
     public string ContentType => _contentType;
     public bool HasRequests => _hasRequests;
-    public int? VideoKbps => _current?.Adaptive?.VideoKbps;
-    public TransferSample? SampleTransfer() => TransferSample.Read(_current?.Socket);
-
-    public MediaTransfer? InspectTransfer()
-    {
-        var request = _current;
-        if (request == null) return null;
-        return new(request.Id, request.Offset, request.Length, TransferSample.Read(request.Socket),
-            request.Id == InterruptedTransfer, request.MaxRetrySeconds)
-        { VideoQosResult = request.Qos?.Result };
-    }
+    public int? VideoKbps => _transfers.Latest?.VideoKbps;
+    public TransferSample? SampleTransfer() => _transfers.Latest?.Sample();
+    public MediaTransfer? InspectTransfer() => _transfers.Latest?.Snapshot();
 
     /// <summary>Bytes of video submitted to the network, including repeated reads after seeks.</summary>
     public long BytesSent => Interlocked.Read(ref _bytesSent);
@@ -261,32 +234,26 @@ public sealed class MediaServer : IAsyncDisposable
         if (HttpMethods.IsHead(request.Method)) return;
         var adaptive = _segments?.IsAdaptive == true ? new AdaptiveDelivery() : null;
         var continuity = adaptive != null ? new TransportContinuity() : null;
-        var socket = adaptive != null ? context.Features.Get<IConnectionSocketFeature>()?.Socket : null;
-        long id = TrackConnection(context, 0, null, adaptive);
+        using var transfer = TrackConnection(context, 0, null, adaptive);
         var ct = context.RequestAborted;
-        bool complete = false;
-        try
+        await response.StartAsync(ct);
+        if (_transport != null)
         {
-            await response.StartAsync(ct);
-            if (_transport != null)
-            {
-                complete = await SendLiveAsync(context, _transport, ct);
-                return;
-            }
-            int next = 0;
-            while (await _segments!.OpenNextAsync(next, adaptive?.Variant ?? 0, ct) is { } partToSend)
-            {
-                using var segment = partToSend.Handle;
-                next = partToSend.Index + 1;
-                long length = RandomAccess.GetLength(segment);
-                var before = TransferSample.Read(socket);
-                long start = Stopwatch.GetTimestamp();
-                if (!await CopyBytesAsync(context, segment, 0, length, true, continuity)) return;
-                adaptive?.Observe(length, Stopwatch.GetElapsedTime(start), before, TransferSample.Read(socket));
-            }
-            complete = true;
+            if (await SendLiveAsync(context, _transport, ct)) transfer.Complete();
+            return;
         }
-        finally { if (!complete) MarkInterrupted(id); }
+        int next = 0;
+        while (await _segments!.OpenNextAsync(next, adaptive?.Variant ?? 0, ct) is { } partToSend)
+        {
+            using var segment = partToSend.Handle;
+            next = partToSend.Index + 1;
+            long length = RandomAccess.GetLength(segment);
+            var before = adaptive == null ? null : transfer.Sample();
+            long start = Stopwatch.GetTimestamp();
+            if (!await CopyBytesAsync(context, segment, 0, length, true, continuity)) return;
+            adaptive?.Observe(length, Stopwatch.GetElapsedTime(start), before, transfer.Sample());
+        }
+        transfer.Complete();
     }
 
     private async Task<bool> SendLiveAsync(HttpContext context, LiveTransport transport, CancellationToken ct)
@@ -344,22 +311,9 @@ public sealed class MediaServer : IAsyncDisposable
         if (HttpMethods.IsHead(request.Method) || count == 0)
             return;
 
-        long id = countVideo ? TrackConnection(context, offset, count) : 0;
-        bool complete = false;
-        try
-        {
-            await response.StartAsync(context.RequestAborted);
-            complete = await CopyBytesAsync(context, file, offset, count, countVideo);
-        }
-        finally { if (!complete && id > 0) MarkInterrupted(id); }
-    }
-
-    private void MarkInterrupted(long id)
-    {
-        lock (_transferGate)
-        {
-            if (id == _nextTransfer) Interlocked.Exchange(ref _interrupted, id);
-        }
+        using var transfer = countVideo ? TrackConnection(context, offset, count) : null;
+        await response.StartAsync(context.RequestAborted);
+        if (await CopyBytesAsync(context, file, offset, count, countVideo)) transfer?.Complete();
     }
 
     private static Socket BindRendererSocket(EndPoint endpoint)
@@ -376,7 +330,7 @@ public sealed class MediaServer : IAsyncDisposable
         return socket;
     }
 
-    private long TrackConnection(HttpContext context, long offset, long? length, AdaptiveDelivery? adaptive = null)
+    private TransferTracker.Transfer TrackConnection(HttpContext context, long offset, long? length, AdaptiveDelivery? adaptive = null)
     {
         var socket = context.Features.Get<IConnectionSocketFeature>()?.Socket;
         var qos = VideoQos.TryAttach(context, socket);
@@ -389,12 +343,7 @@ public sealed class MediaServer : IAsyncDisposable
         // Long retries suit a buffered movie. A live reconnect needs a fresh frame.
         var retry = _closeResponse && _transport == null && _segments?.IsLive != true && socket != null && OperatingSystem.IsWindows()
             ? ConfigureRendererRetry(socket) : null;
-        lock (_transferGate)
-        {
-            long id = Interlocked.Increment(ref _nextTransfer);
-            _current = new(id, offset, length, socket, retry, qos, adaptive);
-            return id;
-        }
+        return _transfers.Begin(offset, length, socket, retry, qos, adaptive);
     }
 
     private static int? ConfigureRendererRetry(Socket socket)
