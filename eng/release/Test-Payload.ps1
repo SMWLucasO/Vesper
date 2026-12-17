@@ -6,8 +6,11 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $release = & "$PSScriptRoot/Get-ReleaseVersion.ps1" -Tag $Tag
-$app = (Get-Item -LiteralPath "$Directory/Vesper.exe").VersionInfo
-if ($app.FileVersion -ne $release.FileVersion) { throw "Wrong app version: $($app.FileVersion)" }
+& "$PSScriptRoot/Assert-ReleaseFile.ps1" -Path "$Directory/Vesper.exe" -Version $release.FileVersion
+$license = Get-FileHash -LiteralPath "$PSScriptRoot/../../LICENSE"
+if ((Get-FileHash -LiteralPath "$Directory/Licenses/Vesper-MIT.txt").Hash -ne $license.Hash) {
+    throw 'The packaged Vesper license differs from the repository license.'
+}
 
 # Test the installed binaries without falling back to development tools on PATH.
 $originalPath = $env:PATH

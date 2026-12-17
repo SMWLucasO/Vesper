@@ -31,8 +31,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Check release version parsing
-        run: ./eng/release/Test-ReleaseVersion.ps1
+      - name: Check release versions and signing rules
+        run: |
+          ./eng/release/Test-ReleaseVersion.ps1
+          ./eng/release/Test-Signing.ps1
 
       - name: Restore
         run: dotnet restore Vesper.slnx

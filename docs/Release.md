@@ -39,9 +39,28 @@ git push origin refs/tags/v1.1.0
 
 Use a new tag for each build. Numeric components must be between 0 and 65534. Full three-part tags also work without the leading `v`. The [version parser](../eng/release/Get-ReleaseVersion.ps1) validates the tag before creating any filenames.
 
-To rehearse without publishing, choose **Actions → Windows release → Run workflow** and enter a test version. Download the `windows-installer` artifact for inspection. Manual runs never publish, even when run against a tag.
+To rehearse without publishing, choose **Actions → Windows release → Run workflow** and enter a test version. Download the `windows-installer` artifact for inspection. Manual runs always build unsigned test installers. They skip signing and publication even when run against a tag.
 
 The workflow runs [CI](../.github/workflows/ci.yml) and the installer build in parallel. On a fresh Windows runner, it installs Vesper, checks installed file hashes, tests repair, starts the app with development tools removed from PATH and uninstalls it. Only the tag publishing job gets write access. It checks the checksum and tag commit before creating the release. A failed build leaves the tag in place for investigation.
+
+## Enable SignPath signing
+
+The [Code signing policy](Code-signing.md) lists the maintainer responsible for approvals. Foundation approval and an active SignPath project are prerequisites for signed releases. While the application is pending, the repository explicitly sets `WINDOWS_SIGNING_MODE` to `unsigned`. That mode works only while all four SignPath settings are absent. An unset or unrecognized mode stops a tag build.
+
+Before enabling signing, confirm that MFA is active on both accounts. Follow [SignPath's GitHub setup](https://docs.signpath.io/trusted-build-systems/github) for the approved organization.
+
+1. Connect the GitHub.com trusted build system to the Vesper project. Install the [SignPath GitHub App](https://github.com/apps/signpath) for this repository only. Restrict signing to this repository, the Windows release workflow and reviewed version tags. Keep the maintainer as manual approver.
+2. Create two artifact configurations using the exact slugs and XML below. Both take the same required four-part `version` parameter. GitHub uploads one executable per ZIP.
+
+   | Slug | Configuration | Only allowed file |
+   | --- | --- | --- |
+   | `vesper-app` | [Application XML](../eng/release/signpath/vesper-app.xml) | `Vesper.exe` |
+   | `vesper-installer` | [Installer XML](../eng/release/signpath/vesper-installer.xml) | `VesperSetup.exe` |
+
+3. Under **Settings → Secrets and variables → Actions**, add the three repository variables `SIGNPATH_ORGANIZATION_ID`, `SIGNPATH_PROJECT_SLUG` and `SIGNPATH_SIGNING_POLICY_SLUG` using the assigned values. Save a submitter-only token as the Actions **secret** `SIGNPATH_API_TOKEN`. Never give the build account approval rights.
+4. Set `WINDOWS_SIGNING_MODE` to `signpath`. Tag a reviewed prerelease and check each request's source commit, version, workflow and file in SignPath. Approve the application first, then the installer containing it. Each request can wait up to one hour.
+
+The [signing action](../.github/actions/sign-windows/action.yml) checks the embedded Authenticode signature, timestamp, publisher, product name and version before using each response. The release job checks both files again, calculates SHA-256 over the final installer and verifies the installed application matches the packaged bytes. A rejected or expired request, missing setting or invalid signature stops publication. The workflow never retries a failed signing request as unsigned.
 
 ## Build the installer locally
 
@@ -52,7 +71,7 @@ Use Windows x64, PowerShell 7.2 or newer, the .NET 10 SDK and [Inno Setup 6.7](h
 ./eng/release/Test-Payload.ps1 -Tag v1.1.0 -Directory artifacts/release-1.1.0/payload
 ```
 
-The `output` folder contains the installer, its checksum and the release notes. Pass `-PayloadOnly` to build the unpacked app without the installer compiler.
+Local builds are unsigned. The `output` folder contains the installer, its checksum and the release notes. Pass `-PayloadOnly` to build the unpacked app without the installer compiler.
 
 ## Bundled software
 

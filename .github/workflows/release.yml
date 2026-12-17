@@ -25,7 +25,7 @@ jobs:
   installer:
     name: Build and test offline installer
     runs-on: windows-2025
-    timeout-minutes: 20
+    timeout-minutes: 150 # Allow up to one hour per signing approval.
     env:
       RELEASE_TAG: ${{ inputs.version || github.ref_name }}
     outputs:
@@ -40,6 +40,7 @@ jobs:
         id: version
         run: |
           $release = ./eng/release/Get-ReleaseVersion.ps1 -Tag $env:RELEASE_TAG
+          "file_version=$($release.FileVersion)" >> $env:GITHUB_OUTPUT
           "asset=$($release.Asset)" >> $env:GITHUB_OUTPUT
           "prerelease=$($release.Prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
@@ -47,8 +48,53 @@ jobs:
         with:
           dotnet-version: 10.0.x
 
-      - name: Compile the self-contained x64 installer
-        run: ./eng/release/Build-Installer.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release
+      - name: Check signing configuration for tag pushes
+        id: signing
+        if: github.event_name == 'push'
+        env:
+          MODE: ${{ vars.WINDOWS_SIGNING_MODE }}
+          ORGANIZATION: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          HAS_TOKEN: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+        run: |
+          $mode = ./eng/release/Get-SigningMode.ps1 -Mode $env:MODE -OrganizationId $env:ORGANIZATION `
+              -ProjectSlug $env:PROJECT -PolicySlug $env:POLICY -HasToken ([bool]::Parse($env:HAS_TOKEN))
+          "mode=$mode" >> $env:GITHUB_OUTPUT
+
+      - name: Build the self-contained Windows application
+        run: ./eng/release/Build-Payload.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release
+
+      - name: Sign Vesper before packaging
+        if: steps.signing.outputs.mode == 'signpath'
+        uses: ./.github/actions/sign-windows
+        with:
+          file: artifacts/release/payload/Vesper.exe
+          configuration: vesper-app
+          version: ${{ steps.version.outputs.file_version }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+      - name: Compile the offline installer
+        run: ./eng/release/New-Setup.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release
+
+      - name: Sign the installer
+        if: steps.signing.outputs.mode == 'signpath'
+        uses: ./.github/actions/sign-windows
+        with:
+          file: artifacts/release/setup/VesperSetup.exe
+          configuration: vesper-installer
+          version: ${{ steps.version.outputs.file_version }}
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+
+      - name: Verify final files and generate the checksum and release notes
+        env:
+          MODE: ${{ steps.signing.outputs.mode }}
+        run: |
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:MODE -notin 'signpath','unsigned') {
+              throw 'Tag build missing signing decision.'
+          }
+          ./eng/release/Complete-Release.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release `
+              -RequireSignature:($env:MODE -eq 'signpath')
 
       - name: Validate the checksum with the release client
         shell: bash

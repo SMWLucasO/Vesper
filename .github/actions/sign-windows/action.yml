@@ -1,0 +1,54 @@
+name: Sign Windows executable
+description: Sign one Vesper binary from this build and verify it before replacing the original.
+inputs:
+  file:
+    description: Relative path to the executable
+    required: true
+  configuration:
+    description: SignPath artifact configuration slug
+    required: true
+  version:
+    description: Four-part Windows version from the release tag
+    required: true
+  api-token:
+    description: SignPath submitter credential
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Upload one unsigned executable
+      id: upload
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      with:
+        name: unsigned-${{ inputs.configuration }}-${{ github.run_attempt }}
+        path: ${{ inputs.file }}
+        if-no-files-found: error
+        retention-days: 1
+        compression-level: 0
+
+    - name: Request approval and download the signed executable
+      uses: signpath/github-action-submit-signing-request@f6fab66967157cd0cb21458b70a4dcf0d0c273eb # v3
+      with:
+        api-token: ${{ inputs.api-token }}
+        organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+        project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+        signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        artifact-configuration-slug: ${{ inputs.configuration }}
+        github-artifact-id: ${{ steps.upload.outputs.artifact-id }}
+        parameters: |
+          version: ${{ toJSON(inputs.version) }}
+        wait-for-completion: true
+        wait-for-completion-timeout-in-seconds: 3600
+        output-artifact-directory: artifacts/signed/${{ inputs.configuration }}
+
+    - name: Verify the returned file before using it
+      shell: pwsh
+      env:
+        ORIGINAL: ${{ inputs.file }}
+        SIGNED_DIR: artifacts/signed/${{ inputs.configuration }}
+        FILE_VERSION: ${{ inputs.version }}
+      run: |
+        $signed = Join-Path $env:SIGNED_DIR (Split-Path -Leaf $env:ORIGINAL)
+        ./eng/release/Assert-ReleaseFile.ps1 -Path $signed -Version $env:FILE_VERSION -RequireSignature
+        Copy-Item -LiteralPath $signed -Destination $env:ORIGINAL -Force
