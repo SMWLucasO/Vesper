@@ -1,0 +1,92 @@
+name: Windows release
+
+on:
+  push:
+    tags: ['v[0-9]*', '[0-9]*.[0-9]*.[0-9]*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Test installer version (does not publish)
+        required: true
+        default: v1
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  installer:
+    name: Build and test offline installer
+    runs-on: windows-2025
+    timeout-minutes: 20
+    env:
+      RELEASE_TAG: ${{ inputs.version || github.ref_name }}
+    outputs:
+      asset: ${{ steps.version.outputs.asset }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Validate version
+        id: version
+        run: |
+          $release = ./eng/release/Get-ReleaseVersion.ps1 -Tag $env:RELEASE_TAG
+          "asset=$($release.Asset)" >> $env:GITHUB_OUTPUT
+          "prerelease=$($release.Prerelease.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Compile the self-contained x64 installer
+        run: ./eng/release/Build-Installer.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release
+
+      - name: Verify install, repair, startup and uninstall
+        run: ./eng/release/Test-Installer.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-installer
+          path: artifacts/release/output/*
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+  publish:
+    name: Publish tagged installer
+    needs: [verify, installer]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-installer
+
+      - name: Verify checksum and publish the existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET: ${{ needs.installer.outputs.asset }}
+          PRERELEASE: ${{ needs.installer.outputs.prerelease }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          sha256sum --check --strict "$ASSET.sha256"
+          commit=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_REF_NAME" --jq .sha)
+          [[ "$commit" == "$GITHUB_SHA" ]] || { echo "Tag changed during the build"; exit 1; }
+          flags=()
+          if [[ "$PRERELEASE" == true ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "$ASSET" "$ASSET.sha256" \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Vesper $GITHUB_REF_NAME" \
+            --notes-file release-notes.md "${flags[@]}"

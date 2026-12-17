@@ -1,32 +1,18 @@
-# Create the same offline media fixture on a fresh runner or in a local PowerShell session.
+#requires -Version 7.2
+# Use the shipped tools for development, CI and installer verification.
 [CmdletBinding()]
-param([Parameter(Mandatory)][string] $Directory)
+param(
+    [Parameter(Mandatory)][string] $Directory,
+    [string] $ToolsDirectory
+)
 
 $ErrorActionPreference = 'Stop'
 $work = New-Item -ItemType Directory -Force -Path $Directory
-
-function Get-VerifiedDownload {
-    param([uri] $Uri, [string] $File, [string] $Sha256)
-
-    $target = Join-Path $work.FullName $File
-    Invoke-WebRequest -Uri $Uri -OutFile $target -MaximumRetryCount 2 -RetryIntervalSec 3
-    if ((Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash -ne $Sha256) {
-        throw "Unexpected SHA-256 for $File from $Uri"
-    }
+if (!$ToolsDirectory) {
+    $ToolsDirectory = Join-Path $work.FullName 'bin'
+    & "$PSScriptRoot/Install-MediaTools.ps1" -Destination $ToolsDirectory -Cache "$($work.FullName)/downloads"
 }
-
-# Validate both downloads before using them. Only the tool directory belongs on PATH.
-$ffmpegVersion = '9.1'
-$bundle = "ffmpeg-$ffmpegVersion-essentials_build"
-Get-VerifiedDownload -File 'ffmpeg.zip' `
-    -Uri "https://github.com/GyanD/codexffmpeg/releases/download/$ffmpegVersion/$bundle.zip" `
-    -Sha256 'b9bbbb3acece000cbeec994f856649354e52c773807841e78908374b24d658fd'
-Expand-Archive -LiteralPath (Join-Path $work.FullName 'ffmpeg.zip') -DestinationPath $work.FullName -Force
-$bin = Join-Path $work.FullName "$bundle/bin"
-Get-VerifiedDownload -File "$bundle/bin/yt-dlp.exe" `
-    -Uri 'https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe' `
-    -Sha256 '4ecf269cf8d492df9a1e5c8b52658a2b531bb18cb7739045229707fa3d8c76b6'
-
+$bin = (Resolve-Path -LiteralPath $ToolsDirectory).Path
 $encoder = Join-Path $bin 'ffmpeg.exe'
 $clip = Join-Path $work.FullName 'TV-check.mp4'
 & $encoder -nostdin -v error -y -f lavfi -i 'testsrc2=s=640x360:r=30:duration=14' `
