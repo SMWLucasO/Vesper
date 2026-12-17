@@ -173,6 +173,43 @@ public sealed class PlaybackTests : IDisposable
     }
 
     [Fact]
+    public async Task CancellationDuringServerStartupDoesNotStartReceiver()
+    {
+        string path = Path.Combine(folder.FullName, "clip.mp4");
+        await File.WriteAllBytesAsync(path, [1]);
+        using var cancel = new CancellationTokenSource();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await using var player = await Playback.StartAsync(tv, tv.Device, Video.Open(path),
+                PlaybackMode.Direct, progress, cancel.Token, serverStarted: (_, _) => cancel.Cancel());
+        });
+        Assert.Null(tv.Source);
+        Assert.Equal(0, tv.StopCount);
+        using var exclusive = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    [Fact]
+    public async Task CancellationAsReceiverAcceptsPlayStopsAndReleasesItBeforeResume()
+    {
+        string path = Path.Combine(folder.FullName, "clip.mp4");
+        await File.WriteAllBytesAsync(path, [1]);
+        using var cancel = new CancellationTokenSource();
+        tv.ReadMedia = true;
+        tv.Reports.Enqueue(new(PlaybackState.Playing, TimeSpan.FromSeconds(1)));
+        tv.OnAccepted = cancel.Cancel;
+        var error = await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+        {
+            await using var player = await Playback.StartAsync(tv, tv.Device, Video.Open(path),
+                PlaybackMode.Direct, progress, cancel.Token, TimeSpan.FromHours(2), TimeSpan.FromHours(1));
+        });
+        Assert.Equal(cancel.Token, error.CancellationToken);
+        Assert.Empty(tv.Seeks);
+        Assert.Equal(1, tv.StopCount);
+        Assert.True(tv.Disposed);
+        using var exclusive = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+    }
+
+    [Fact]
     public void RecoveredPacketsOnASmoothLinkDoNotTriggerAQualityWarning()
     {
         Assert.False(PlaybackController.HasSignificantLoss(null));
@@ -284,17 +321,21 @@ public sealed class PlaybackTests : IDisposable
         Assert.Equal(0, tv.StopCount);
     }
 
-    [Fact]
-    public async Task RejectedResumeReleasesSessionAndDoesNotReplaySeek()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RejectedResumeReleasesSessionAndDoesNotReplaySeek(bool failCleanup)
     {
         string path = Path.Combine(folder.FullName, "long.mp4");
         await File.WriteAllBytesAsync(path, [1]);
         tv.ReadMedia = tv.FailSeek = true;
+        tv.FailCleanup = failCleanup;
         tv.Reports = new([new(PlaybackState.Playing, TimeSpan.FromSeconds(1))]);
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         var error = await Assert.ThrowsAsync<IOException>(() => Playback.StartAsync(tv, tv.Device,
             Video.Open(path), PlaybackMode.Direct, progress, timeout.Token, TimeSpan.FromHours(2), TimeSpan.FromHours(1)));
         Assert.Contains("Weak Wi-Fi", error.Message);
+        Assert.IsType<TimeoutException>(error.InnerException);
         Assert.Single(tv.Seeks);
         Assert.Equal(1, tv.StopCount);
         Assert.True(tv.Disposed);
@@ -455,7 +496,9 @@ public sealed class PlaybackTests : IDisposable
         public bool Disposed { get; private set; }
         public bool Fail { get; set; }
         public bool FailSeek { get; set; }
+        public bool FailCleanup { get; set; }
         public bool ReadMedia { get; set; }
+        public Action? OnAccepted { get; set; }
         public bool FailNextStatus { get; set; }
         public string TransportType { get; set; } = "video/mp2t";
         public int TransportQueries { get; private set; }
@@ -475,9 +518,14 @@ public sealed class PlaybackTests : IDisposable
                 using var http = new HttpClient(new SocketsHttpHandler { UseProxy = false });
                 await http.GetByteArrayAsync(source.Url, ct);
             }
+            OnAccepted?.Invoke();
             return this;
         }
-        public ValueTask DisposeAsync() { Disposed = true; return ValueTask.CompletedTask; }
+        public ValueTask DisposeAsync()
+        {
+            Disposed = true;
+            return FailCleanup ? ValueTask.FromException(new IOException("Connection lost.")) : ValueTask.CompletedTask;
+        }
         public Task DiscoverAsync(Action<Receiver> found, CancellationToken ct) => throw new NotSupportedException();
         public Task<Receiver?> FindAsync(IPAddress address, CancellationToken ct) => throw new NotSupportedException();
         public int PauseCount { get; private set; }
@@ -490,7 +538,12 @@ public sealed class PlaybackTests : IDisposable
             if (FailSeek) throw new TimeoutException();
             return Task.CompletedTask;
         }
-        public Task StopAsync(CancellationToken ct) { StopCount++; return Task.CompletedTask; }
+        public Task StopAsync(CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            StopCount++;
+            return FailCleanup ? Task.FromException(new IOException("Stop failed.")) : Task.CompletedTask;
+        }
         public Task<PlaybackStatus> GetStatusAsync(CancellationToken ct)
         {
             if (!FailNextStatus) return Task.FromResult(Reports.Dequeue());

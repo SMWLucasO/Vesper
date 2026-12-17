@@ -73,12 +73,8 @@ public sealed class PlaybackController
             try
             {
                 active = null;
-                if (ct.IsCancellationRequested)
-                {
-                    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-                    try { await player.Session.StopAsync(timeout.Token); }
-                    catch (Exception) { Warning?.Invoke("The receiver didn’t confirm Stop. Check the TV if video is still playing."); }
-                }
+                if (ct.IsCancellationRequested && !await Playback.TryStopAsync(player.Session))
+                    Warning?.Invoke("The receiver didn’t confirm Stop. Check the TV if video is still playing.");
             }
             finally { gate.Release(); }
         }

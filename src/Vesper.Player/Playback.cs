@@ -41,6 +41,7 @@ public sealed class Playback : IAsyncDisposable
         DirectoryInfo? scratch = null;
         MediaServer? server = null;
         ProgressiveEncoding? encoding = null;
+        IPlaybackSession? session = null;
         try
         {
             ct.ThrowIfCancellationRequested();
@@ -112,9 +113,9 @@ public sealed class Playback : IAsyncDisposable
 
             if (server != null) serverStarted?.Invoke(server, streamOffset);
             progress.Report($"Connecting to {receiver.Name}…");
+            ct.ThrowIfCancellationRequested();
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
             timeout.CancelAfter(TimeSpan.FromSeconds(32));
-            IPlaybackSession session;
             try
             {
                 session = await provider.PlayAsync(receiver, source, timeout.Token);
@@ -128,8 +129,14 @@ public sealed class Playback : IAsyncDisposable
             {
                 throw new TimeoutException("The receiver timed out. Check that it is awake and try again.");
             }
+            // A receiver may finish accepting Play just as the caller cancels.
+            // Startup owns the session until it hands it to the caller.
+            ct.ThrowIfCancellationRequested();
             if (!source.IsProgressive && startPosition is { TotalSeconds: > 0 } bookmark)
+            {
                 await ResumeFileAsync(session, server!, bookmark, progress, ct);
+                ct.ThrowIfCancellationRequested();
+            }
             return new Playback(server, scratch, encoding, session, source)
             {
                 StreamOffset = streamOffset,
@@ -138,9 +145,28 @@ public sealed class Playback : IAsyncDisposable
         }
         catch
         {
+            if (session != null)
+            {
+                await TryStopAsync(session);
+                try { await session.DisposeAsync(); }
+                catch (Exception) { /* Preserve the startup error and still release local resources. */ }
+            }
             await CleanupAsync(server, scratch, encoding);
             throw;
         }
+    }
+
+    // Both failed startup and normal cancellation must give Stop its own
+    // budget. The user's playback token is usually already cancelled here.
+    internal static async Task<bool> TryStopAsync(IPlaybackSession session)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+        try
+        {
+            await session.StopAsync(timeout.Token);
+            return true;
+        }
+        catch (Exception) { return false; }
     }
 
     // Only local HTTP responses can be made to agree with the negotiated DIDL type.
@@ -189,14 +215,11 @@ public sealed class Playback : IAsyncDisposable
                 await Task.Delay(350, timeout.Token);
             }
             progress.Report("Seeking to the saved position…");
+            timeout.Token.ThrowIfCancellationRequested();
             await session.SeekAsync(bookmark, timeout.Token);
         }
         catch (Exception ex)
         {
-            using var stop = new CancellationTokenSource(TimeSpan.FromSeconds(3));
-            try { await session.StopAsync(stop.Token); }
-            catch (Exception) { /* Keep the original error. The media endpoint will also close. */ }
-            finally { await session.DisposeAsync(); }
             ct.ThrowIfCancellationRequested();
             if (server.BytesSent == 0)
                 throw new IOException("The TV didn’t begin downloading the video. Your saved position is unchanged.", ex);
