@@ -8,6 +8,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/SMWLucasO/Vesper/releases/latest"><strong>Download for Windows</strong></a> &nbsp;·&nbsp;
   <a href="#get-started">Get started</a> &nbsp;·&nbsp;
   <a href="#screen-sharing">Screen sharing</a> &nbsp;·&nbsp;
   <a href="#4k-over-wi-fi">4K over Wi-Fi</a> &nbsp;·&nbsp;
@@ -19,14 +20,9 @@
 
 ## Get started
 
-On a Windows x64 PC with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0), run these commands in PowerShell.
+**[Download the latest Windows installer](https://github.com/SMWLucasO/Vesper/releases/latest)** and run the `.exe` under **Assets**. Open **Vesper** from Start. Setup installs for your account and includes .NET, FFmpeg, FFprobe, yt-dlp and Node.js. You can install offline.
 
-```powershell
-git clone https://github.com/SMWLucasO/Vesper.git
-Set-Location Vesper
-.\publish.ps1
-.\dist\Vesper.exe
-```
+Requires Windows 11 or Windows 10 version 2004 or later on x64. The installer is unsigned. Each release includes a [SHA-256 checksum](docs/Release.md#verify-a-download).
 
 1. **Connect the TV and PC** to the same trusted home network. On Hisense VIDAA, enable **Content Sharing** under **Settings → Connection → Mobile Device Connection**. Menu names vary by model.
 2. **Drop a movie into Vesper.** Select your TV under **Cast to** and leave **Direct play** selected. If you see both your Hisense and a Chromecast, try the Hisense DLNA entry first.
@@ -46,7 +42,7 @@ Press <kbd>Ctrl</kbd> + <kbd>S</kbd> and pick **Entire screen** or **App window*
 - **Sound starts off.** Display audio includes notifications. App audio can include other windows of the same app. Neither uses the microphone.
 - **Quiet dialogue?** Press <kbd>Ctrl</kbd> + <kbd>M</kbd> to adjust a supported TV's own volume or mute. During a share with sound, try **+6 dB** of PC stream boost. Windows volume stays unchanged.
 
-Screen sharing needs a [Windows FFmpeg build with `gfxcapture`](docs/Development.md#build-and-verification). Sharing audio requires Windows 11 or a compatible build.
+The installer includes the screen encoder. Sharing audio requires Windows 11 or a compatible build.
 
 ## 4K over Wi-Fi
 
@@ -94,6 +90,7 @@ To try the controls offline, open `docs/design/index.html` in your local copy an
 ## Explore Vesper
 
 - [Playback guide](docs/Playback.md) covers setup, seeking, audio, links and troubleshooting.
+- The [release guide](docs/Release.md) covers installation, upgrades and version tags.
 - [Building and testing](docs/Development.md) describes the streaming pipeline, optional tools and local test suite.
 - [Windows CI](https://github.com/SMWLucasO/Vesper/actions/workflows/ci.yml) includes test reports and native previews at three window sizes.
 - [Hisense field notes](docs/Hisense-streaming.md) cover Wi-Fi performance, playback status and latency measurements.

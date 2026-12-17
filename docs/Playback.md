@@ -5,7 +5,7 @@
 ## Play a file
 
 1. Put the receiver and PC on the same trusted home network. On the [Hisense 50A72NQ](https://be.hisense.com/producten/televisies/hi-qled-tv/TV-SET-50A72NQ-HSN/p/000000000020013327), turn on **Content Sharing** (**Content delen**). Look in **Settings → Connection → Mobile Device Connection**. The [VIDAA manual](https://www.hisense.com.my/wp-content/uploads/2025/08/A-91730_9618VIDAA_U85_eng_2024.07%E5%AE%8C%E6%95%B4%E6%9F%A5%E7%9C%8B%E7%89%88-1.pdf#page=50) describes this setting. The menu can vary by firmware.
-2. Run `dist\Vesper.exe`. Drop a video into the window, use **Open file**, or drag a video onto the executable in Explorer.
+2. Open **Vesper** from Start. Drop a video into the window, use **Open file**, or drag a video onto the executable in Explorer.
 3. Choose your TV under **Cast to**. Keep **Direct play** selected and press **Play on TV**. Accept any playback prompt on the TV. You can minimize the app. Keep the PC connected and the player running.
 4. Use **Space** to pause or resume, **Esc** to stop and the timeline to seek. When the timeline has keyboard focus, the arrow keys skip 10 seconds. Device support varies.
 5. After stopping or losing the connection, leave the same file open. **Resume from…** uses the last time reported by the receiver. **Start over** plays from the beginning. You can change receiver or playback mode before resuming. Opening another video, finishing the movie or closing the app clears the bookmark. With a local file open and playback idle, **Ctrl+G** lets you enter a position such as `4:34` or `1:02:13`. Enter `0:00` to clear it.
@@ -50,7 +50,7 @@ Weak Wi-Fi uses H.264 with a 500 kbps video rate cap and 80 kbps stereo AAC when
 
 ## YouTube in the highest available quality
 
-Paste a YouTube watch or share link. **Highest quality** selects [yt-dlp's best video and audio](https://github.com/yt-dlp/yt-dlp#format-selection) with no 1080p cap. FFmpeg combines the tracks without re-encoding. The actual resolution depends on what the publisher made available and which formats yt-dlp can access. The TV needs to support the selected codecs. Install yt-dlp and FFmpeg on the PC. The app can use Node.js if installed for YouTube extraction.
+Paste a YouTube watch or share link. **Highest quality** selects [yt-dlp's best video and audio](https://github.com/yt-dlp/yt-dlp#format-selection) with no 1080p cap. FFmpeg combines the tracks without re-encoding. The actual resolution depends on what the publisher made available and which formats yt-dlp can access. The TV needs to support the selected codecs. The Windows installer includes yt-dlp, FFmpeg and the Node.js runtime for YouTube extraction.
 
 When ffprobe is installed, the player shows the resolution, size and average bitrate of the downloaded file during playback. For repeat viewing, open a saved file with **Direct play**. The app streams its original video and audio on the local network. At 4K, check that the network can sustain more than the displayed average bitrate. **Weak Wi-Fi** reduces resolution and is unsuitable for a full-quality test.
 

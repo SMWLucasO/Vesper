@@ -27,9 +27,11 @@
 
 ## Continuous integration
 
+See [Windows releases](Release.md) for the self-contained installer, tag format and release checks. The local `publish.ps1` build below is a smaller developer build that uses system runtimes.
+
 The [Windows workflow](../.github/workflows/ci.yml) runs on pushes to `main`, pull requests and manual dispatch. It checks formatting, treats compiler warnings as errors, exercises playback over loopback and publishes a framework-dependent x64 app to the runner. The [run artifacts](https://github.com/SMWLucasO/Vesper/actions/workflows/ci.yml) retain test reports and synthetic WPF previews for seven days. The runner skips hardware encoding and Windows process audio capture. The audio gain test uses generated samples.
 
-To reproduce the media checks in PowerShell 7, run the following from the repository root. The [fixture script](../eng/New-TestMedia.ps1) downloads pinned FFmpeg and yt-dlp builds, checks their SHA-256 digests and creates a 14-second clip. It changes PATH only for the current process. The fixture directory is ignored by Git.
+To reproduce the media checks in PowerShell 7, run the following from the repository root. The [fixture script](../eng/New-TestMedia.ps1) downloads the same pinned FFmpeg, FFprobe, yt-dlp and Node.js builds as the installer, checks their SHA-256 digests and creates a 14-second clip. It changes PATH only for the current process. The fixture directory is ignored by Git.
 
 ```powershell
 dotnet build Vesper.slnx -c Release -warnaserror
@@ -42,7 +44,7 @@ dotnet run --project tests/UiSmoke -c Release --no-build -- artifacts/ui/default
 
 ## Build and verification
 
-Windows x64 with .NET 10 SDK. The framework-dependent executable needs .NET 10 Desktop and ASP.NET Core runtimes on the PC. FFmpeg, ffprobe and yt-dlp are optional executables on PATH or next to the player. They enable conversion, thumbnail extraction, video metadata and page links. Use a recent FFmpeg build with libx264, HLS, `-readrate_initial_burst`, `-readrate_catchup` and the scale filter's `reset_sar` option for Weak Wi-Fi.
+For a developer build, clone the repository and run the commands below from its root on a Windows x64 PC with the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). The framework-dependent executable needs .NET 10 Desktop and ASP.NET Core runtimes on the PC. FFmpeg, ffprobe and yt-dlp are optional executables on PATH or next to the player. They enable conversion, thumbnail extraction, video metadata and page links. Use a recent FFmpeg build with libx264, HLS, `-readrate_initial_burst`, `-readrate_catchup` and the scale filter's `reset_sar` option for Weak Wi-Fi.
 
 For screen sharing, check `ffmpeg -hide_banner -h filter=gfxcapture` for `hwnd`, `hmonitor` and `dup_frames`. Repeating frames keeps the live stream running while a window is static. A separate compatible [Windows FFmpeg build](https://ffmpeg.org/download.html#build-windows) can be supplied with `./publish.ps1 -ScreenEncoderPath 'C:\path\to\ffmpeg.exe'`. The script copies it beside the player as `ffmpeg-screen.exe`, used only for screen sharing. Keep that file with the app.
 
@@ -50,6 +52,7 @@ For screen sharing, check `ffmpeg -hide_banner -h filter=gfxcapture` for `hwnd`,
 dotnet build Vesper.slnx -c Release -warnaserror
 dotnet test Vesper.slnx -c Release
 ./publish.ps1
+.\dist\Vesper.exe
 ```
 
 The test suite uses loopback receivers. To exercise the external tools and desktop controls with a short synthetic clip, run the following in PowerShell.
