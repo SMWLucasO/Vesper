@@ -4,10 +4,15 @@ namespace Vesper.Core;
 
 public enum ReceiverKind { Dlna, Cast }
 
+public readonly record struct ReceiverId(ReceiverKind Kind, IPAddress Address);
+
 public sealed record ReceiverService(Uri Endpoint, string ServiceType);
 
 public sealed record Receiver(string Name, IPAddress Address, ReceiverKind Kind, Uri Endpoint, string? ServiceType = null,
-    ReceiverService? ConnectionManager = null, ReceiverService? RenderingControl = null);
+    ReceiverService? ConnectionManager = null, ReceiverService? RenderingControl = null)
+{
+    public ReceiverId Id => new(Kind, Address);
+}
 
 public sealed record MediaSource(Uri Url, string Title, string ContentType, long? Length = null,
     TimeSpan? Duration = null, bool IsProgressive = false, bool IsLive = false);

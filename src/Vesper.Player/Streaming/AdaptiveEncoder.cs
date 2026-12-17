@@ -15,7 +15,7 @@ public static partial class MediaTools
 
         try
         {
-            await RunAsync("ffmpeg", args, line =>
+            await MediaProcess.RunLinesAsync("ffmpeg", args, line =>
             {
                 if (TryReadTime(line, out long us)) encoded(us);
             }, ct).ConfigureAwait(false);

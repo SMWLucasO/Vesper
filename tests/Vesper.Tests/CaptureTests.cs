@@ -1,5 +1,5 @@
-using Vesper.Player;
 using Vesper.Core;
+using Vesper.Player;
 
 namespace Vesper.Tests;
 

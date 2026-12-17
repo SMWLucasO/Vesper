@@ -3,8 +3,8 @@ using System.IO;
 using System.Net;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Interop;
 using System.Windows.Input;
+using System.Windows.Interop;
 using System.Windows.Media;
 using Vesper.Core;
 using Vesper.Player;
@@ -22,14 +22,21 @@ internal static class Program
         bool patternOnly = args is ["--pattern"];
         var label = new TextBlock
         {
-            Foreground = Brushes.White, FontSize = 17, Text = "Vesper window test",
-            HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center
+            Foreground = Brushes.White,
+            FontSize = 17,
+            Text = "Vesper window test",
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center
         };
         var window = new Window
         {
-            Width = 320, Height = 180, Title = patternOnly ? "Vesper test pattern" : "Vesper loopback check",
+            Width = 320,
+            Height = 180,
+            Title = patternOnly ? "Vesper test pattern" : "Vesper loopback check",
             Background = Brushes.DarkSlateBlue,
-            ShowActivated = false, ShowInTaskbar = patternOnly, WindowStyle = WindowStyle.None,
+            ShowActivated = false,
+            ShowInTaskbar = patternOnly,
+            WindowStyle = WindowStyle.None,
             ResizeMode = ResizeMode.NoResize
         };
         // A standalone source for testing the desktop picker. This mode never
@@ -45,8 +52,12 @@ internal static class Program
             var accent = new SolidColorBrush(Color.FromRgb(102, 237, 215));
             var brand = new TextBlock
             {
-                Text = "Vesper", Foreground = accent, FontFamily = new FontFamily("Segoe UI Semibold"), FontSize = 32,
-                HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top,
+                Text = "Vesper",
+                Foreground = accent,
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 32,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Top,
                 Margin = new Thickness(0, 60, 0, 0)
             };
             label.FontFamily = new FontFamily("Consolas");
@@ -54,16 +65,23 @@ internal static class Program
             label.Text = "00:00.000";
             var track = new Border
             {
-                Height = 4, Background = new SolidColorBrush(Color.FromRgb(70, 77, 117)),
-                Margin = new Thickness(64, 0, 64, 80), CornerRadius = new CornerRadius(2),
+                Height = 4,
+                Background = new SolidColorBrush(Color.FromRgb(70, 77, 117)),
+                Margin = new Thickness(64, 0, 64, 80),
+                CornerRadius = new CornerRadius(2),
                 VerticalAlignment = VerticalAlignment.Bottom
             };
             var movement = new TranslateTransform();
             var dot = new Border
             {
-                Height = 20, Width = 20, Background = accent, RenderTransform = movement,
-                Margin = new Thickness(54, 0, 0, 72), CornerRadius = new CornerRadius(10),
-                VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Left
+                Height = 20,
+                Width = 20,
+                Background = accent,
+                RenderTransform = movement,
+                Margin = new Thickness(54, 0, 0, 72),
+                CornerRadius = new CornerRadius(10),
+                VerticalAlignment = VerticalAlignment.Bottom,
+                HorizontalAlignment = HorizontalAlignment.Left
             };
             window.Content = new Grid { Children = { brand, label, track, dot } };
             var elapsed = Stopwatch.StartNew();
@@ -81,11 +99,14 @@ internal static class Program
             return application.Run(window);
         }
         var marker = new SolidColorBrush(Colors.Coral);
-        window.Content = new Grid { Children = { label, new Border
+        window.Content = new Grid
+        {
+            Children = { label, new Border
         {
             Width = 24, Height = 14, Margin = new Thickness(68, 23, 0, 0), Background = marker,
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top
-        } } };
+        } }
+        };
         bool moving = !args.Contains("--static");
         window.ContentRendered += async (_, _) =>
         {

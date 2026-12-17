@@ -2,6 +2,17 @@
 
 [Vesper](../README.md) · [Playback guide](Playback.md) · [Hisense test results](Hisense-streaming.md)
 
+## Where to make a change
+
+| Area | Start here | Responsibility |
+| --- | --- | --- |
+| Desktop | [App startup](../src/Vesper/App.xaml.cs) and [window](../src/Vesper/Shell/MainWindow.xaml.cs) | Startup supplies the real providers. The window handles user input, WPF lifetime and rendering. |
+| Design | [Dusk theme](../src/Vesper/Themes/Dusk.xaml) and [component index](design/README.md) | Shared inks, typography, icons, templates and interaction states. |
+| Receivers | [Contracts](../src/Vesper.Core/Contracts.cs) and [discovery](../src/Vesper.Player/Receivers/ReceiverDiscovery.cs) | DLNA and Cast implement the same provider and session contracts. Only providers with the capability implement stream negotiation or recovery. |
+| Playback | [Mode rules](../src/Vesper.Player/Playback/PlaybackMode.cs), [session](../src/Vesper.Player/Playback/Playback.cs) and [controller](../src/Vesper.Player/Playback/PlaybackController.cs) | The picker and startup use the same compatibility rules. Startup owns pending resources until it hands the session to the controller. |
+| Media | [Tool runner](../src/Vesper.Player/Media/MediaProcess.cs), [capture](../src/Vesper.Player/Capture/CaptureEncoder.cs) and [adaptive encoding](../src/Vesper.Player/Streaming/AdaptiveEncoder.cs) | Encoders choose arguments. The runner owns process lifetime, cancellation and pipes. |
+| Delivery | [HTTP server](../src/Vesper.Server/MediaServer.cs) and [transfer tracking](../src/Vesper.Server/Transport/TransferTracker.cs) | A new range request can supersede an earlier one. Only the newest request can trigger interrupted playback recovery. |
+
 ## Implementation
 
 - `Vesper` is the WPF desktop client. It saves the selected receiver type and address in `%LOCALAPPDATA%\Vesper\receiver.txt` after the receiver accepts playback. It does not store a file history.
@@ -13,6 +24,21 @@
 - Weak Wi-Fi uses FFmpeg to publish two-second MPEG-TS segments. The Hisense gets a continuous stream after two complete parts. Cast gets an HLS EVENT playlist after four published parts, or sooner for a finished short clip. A probing or reconnecting client reuses the same encoder. Temporary files, unrecognized paths and other peers are excluded. Cast may label the stream live. Pause support depends on the receiver.
 - For local transport streams the DLNA provider looks up the renderer's advertised HTTP formats. The media server and the playback command use the same type. This adds no capability lookup to direct MP4 or Cast playback.
 - `Vesper.Dlna` uses SSDP and AVTransport, plus [VIDAA discovery and descriptor lookup](https://github.com/tombabolewski/vidaa-control/blob/main/vidaa/discovery.py) for devices that ignore multicast. `Vesper.Cast` uses mDNS and [Cast media messages](https://developers.google.com/cast/docs/media/messages). Cast control uses TLS with a device-issued certificate without verifying Google's device identity chain. DLNA control and local HTTP media are unencrypted. Use a trusted LAN and check the receiver name before playback.
+
+## Continuous integration
+
+The [Windows workflow](../.github/workflows/ci.yml) runs on pushes to `main`, pull requests and manual dispatch. It checks formatting, treats compiler warnings as errors, exercises playback over loopback and publishes a framework-dependent x64 app to the runner. The [run artifacts](https://github.com/SMWLucasO/Vesper/actions/workflows/ci.yml) retain test reports and synthetic WPF previews for seven days. The runner skips hardware encoding and Windows process audio capture. The audio gain test uses generated samples.
+
+To reproduce the media checks in PowerShell 7, run the following from the repository root. The [fixture script](../eng/New-TestMedia.ps1) downloads pinned FFmpeg and yt-dlp builds, checks their SHA-256 digests and creates a 14-second clip. It changes PATH only for the current process. The fixture directory is ignored by Git.
+
+```powershell
+dotnet build Vesper.slnx -c Release -warnaserror
+dotnet format whitespace Vesper.slnx --no-restore --verify-no-changes
+./eng/New-TestMedia.ps1 -Directory artifacts/ci-media
+dotnet test Vesper.slnx -c Release --no-build
+dotnet run --project tests/UiSmoke -c Release --no-build -- --verify "$env:VESPER_TEST_CLIP"
+dotnet run --project tests/UiSmoke -c Release --no-build -- artifacts/ui/default 896 498
+```
 
 ## Build and verification
 

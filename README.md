@@ -95,6 +95,7 @@ To try the controls offline, open `docs/design/index.html` in your local copy an
 
 - [Playback guide](docs/Playback.md) covers setup, seeking, audio, links and troubleshooting.
 - [Building and testing](docs/Development.md) describes the streaming pipeline, optional tools and local test suite.
+- [Windows CI](https://github.com/SMWLucasO/Vesper/actions/workflows/ci.yml) includes test reports and native previews at three window sizes.
 - [Hisense field notes](docs/Hisense-streaming.md) cover Wi-Fi performance, playback status and latency measurements.
 
 <sub>The screenshots show the Windows app with sample devices and a fictional movie. [Artwork credits and prompts](docs/images/Artwork.md) · [Vesper icon and opening illustration](docs/Vesper-artwork.md)</sub>

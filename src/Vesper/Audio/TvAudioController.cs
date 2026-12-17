@@ -15,7 +15,8 @@ internal sealed class TvAudioController
     private bool open;
 
     internal TvAudioController() : this(TvAudio.GetVolumeAsync, TvAudio.GetMuteAsync,
-        TvAudio.SetVolumeAsync, TvAudio.SetMuteAsync) { }
+        TvAudio.SetVolumeAsync, TvAudio.SetMuteAsync)
+    { }
 
     internal TvAudioController(Func<Receiver, CancellationToken, Task<int>> getVolume,
         Func<Receiver, CancellationToken, Task<bool>> getMute,

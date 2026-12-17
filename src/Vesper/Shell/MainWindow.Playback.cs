@@ -30,20 +30,10 @@ public partial class MainWindow
     private const uint SystemRequired = 1;
     private const uint DisplayRequired = 2;
 
-    private static string FormatTime(TimeSpan time) => time.TotalHours >= 1
-        ? $"{(int)time.TotalHours}:{time.Minutes:00}:{time.Seconds:00}" : $"{time.Minutes}:{time.Seconds:00}";
-    private static string FormatSize(long bytes) => bytes switch
-    {
-        >= 1_000_000_000 => $"{bytes / 1e9:0.##} GB",
-        >= 1_000_000 => $"{bytes / 1e6:0.#} MB",
-        >= 1000 => $"{bytes / 1000d:0.#} KB",
-        _ => $"{bytes} B"
-    };
-
     private async void PlayClicked(object sender, RoutedEventArgs e)
     {
         if (video == null || Devices.SelectedItem is not Receiver tv || Busy) return;
-        if (ReceiverMismatch || (mode == PlaybackMode.Adaptive4K && !CanChooseMode))
+        if (ReceiverMismatch || !mode.SupportsSource(video))
         {
             Warn("Adaptive 4K requires a DLNA TV and either a local file or a YouTube video. Select another mode to continue.");
             return;
@@ -112,8 +102,8 @@ public partial class MainWindow
         Timeline.Visibility = length.HasValue ? Visibility.Visible : Visibility.Hidden;
         Timeline.Maximum = length?.TotalSeconds ?? 1;
         Timeline.Value = lastPosition.TotalSeconds;
-        Elapsed.Text = FormatTime(lastPosition);
-        Total.Text = length == null ? "–:––" : FormatTime(length.Value);
+        Elapsed.Text = PlaybackText.Time(lastPosition);
+        Total.Text = length == null ? "–:––" : PlaybackText.Time(length.Value);
         return startPosition;
     }
 
@@ -175,7 +165,7 @@ public partial class MainWindow
     private void UpdateStatus(PlayerUpdate update)
     {
         if (playbackToken is not { IsCancellationRequested: false }) return;
-        if (!receivedUpdate && Devices.SelectedItem is Receiver device) Remember(device);
+        if (!receivedUpdate && Devices.SelectedItem is Receiver device) preference.Remember(device.Id);
         ShowPlaybackStatus(update);
     }
 
@@ -201,7 +191,7 @@ public partial class MainWindow
         SetPlaybackState("TV status unavailable", warning: true);
         if (IsCapture) ResetReadout();
         Transfer.Text = IsCapture ? "Capture is still active" :
-            hasProgress ? $"Last reported at {FormatTime(lastPosition)}" : "Playback not confirmed";
+            hasProgress ? $"Last reported at {PlaybackText.Time(lastPosition)}" : "Playback not confirmed";
         TargetRate.Visibility = Visibility.Collapsed;
     }
 
@@ -215,7 +205,7 @@ public partial class MainWindow
             long sent = update.BytesSent ?? 0;
             bool pending = update.WaitingForRequest || sent == 0;
             SetPlaybackState(pending ? "Waiting for TV…" : "Sending live video", loading: pending);
-            Transfer.Text = pending ? "No video data sent yet" : $"{FormatSize(sent)} sent";
+            Transfer.Text = pending ? "No video data sent yet" : $"{PlaybackText.Size(sent)} sent";
             UpdateReadout(update, captureClock.Elapsed);
             return;
         }
@@ -237,9 +227,9 @@ public partial class MainWindow
         {
             { WaitingForRequest: true } => "No video request yet",
             { BytesSent: 0 } => "No video data sent yet",
-            { IsStalled: true, Status.Position: TimeSpan stopped } => $"Position unchanged at {FormatTime(stopped)}",
-            { PreparedThrough: TimeSpan ready } when IsProgressive => $"Prepared through {FormatTime(ready)}",
-            { BytesSent: long bytes } => FormatSize(bytes) + " read on this PC",
+            { IsStalled: true, Status.Position: TimeSpan stopped } => $"Position unchanged at {PlaybackText.Time(stopped)}",
+            { PreparedThrough: TimeSpan ready } when IsProgressive => $"Prepared through {PlaybackText.Time(ready)}",
+            { BytesSent: long bytes } => PlaybackText.Size(bytes) + " read on this PC",
             _ => "Direct link"
         };
         if (mode == PlaybackMode.Adaptive4K && update.VideoKbps is int rate && rate > 0)
@@ -273,7 +263,7 @@ public partial class MainWindow
         if (dragging || commandPending) return;
         if (length is { TotalSeconds: > 0 } duration)
         {
-            Total.Text = FormatTime(duration);
+            Total.Text = PlaybackText.Time(duration);
             Timeline.Visibility = Visibility.Visible;
             Timeline.Maximum = duration.TotalSeconds;
             Timeline.IsEnabled = canSeek;
@@ -285,7 +275,7 @@ public partial class MainWindow
             hasProgress |= position > TimeSpan.Zero;
             lastPosition = position;
             Timeline.Value = position.TotalSeconds;
-            Elapsed.Text = FormatTime(position);
+            Elapsed.Text = PlaybackText.Time(position);
         }
     }
 
@@ -333,7 +323,7 @@ public partial class MainWindow
             hasProgress = true;
             lastPosition = position;
             Timeline.Value = position.TotalSeconds;
-            Elapsed.Text = FormatTime(position);
+            Elapsed.Text = PlaybackText.Time(position);
         });
     }
 
@@ -349,7 +339,7 @@ public partial class MainWindow
 
     private void SeekPreview(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (dragging) Elapsed.Text = FormatTime(TimeSpan.FromSeconds(e.NewValue));
+        if (dragging) Elapsed.Text = PlaybackText.Time(TimeSpan.FromSeconds(e.NewValue));
     }
 
     private async void SeekKey(object sender, KeyEventArgs e)

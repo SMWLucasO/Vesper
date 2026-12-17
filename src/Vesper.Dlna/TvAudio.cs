@@ -11,8 +11,11 @@ public static class TvAudio
     private static readonly XNamespace Soap = "http://schemas.xmlsoap.org/soap/envelope/";
 
     public static bool IsSupported(Receiver receiver) =>
-        receiver is { Kind: ReceiverKind.Dlna, Address: not null, Endpoint: not null,
-            RenderingControl: { ServiceType: not null, Endpoint: not null } service }
+        receiver is
+        {
+            Kind: ReceiverKind.Dlna, Address: not null, Endpoint: not null,
+            RenderingControl: { ServiceType: not null, Endpoint: not null } service
+        }
         && (receiver.ServiceType is null || Upnp.IsTransport(receiver.ServiceType))
         && Upnp.IsDeviceUrl(receiver.Endpoint, receiver.Address)
         && Upnp.IsRenderingControl(service.ServiceType) && Upnp.IsDeviceUrl(service.Endpoint, receiver.Address)

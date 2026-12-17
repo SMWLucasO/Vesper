@@ -52,7 +52,7 @@ internal sealed class TransferTracker
         public int? VideoKbps => adaptive?.VideoKbps;
         public TransferSample? Sample() => TransferSample.Read(socket);
         public MediaTransfer Snapshot() => new(id, offset, length, Sample(), Interrupted, maxRetrySeconds)
-            { VideoQosResult = qos?.Result };
+        { VideoQosResult = qos?.Result };
 
         public void Complete() => _completed = true;
         public void Dispose() => _interrupted = !_completed;

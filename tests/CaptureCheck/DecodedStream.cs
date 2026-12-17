@@ -18,7 +18,10 @@ internal static class DecodedStream
         var tool = Path.Combine(AppContext.BaseDirectory, "ffmpeg-screen.exe");
         var start = new ProcessStartInfo(File.Exists(tool) ? tool : "ffmpeg.exe")
         {
-            RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true, UseShellExecute = false
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            CreateNoWindow = true,
+            UseShellExecute = false
         };
         // Avoid decoder frame threading, output resampling, and pipe buffering.
         // Keep initial probing enabled so the first IDR is actually decoded.

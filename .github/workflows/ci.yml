@@ -36,6 +36,9 @@ jobs:
       - name: Build with warnings as errors
         run: dotnet build Vesper.slnx -c Release --no-restore -warnaserror
 
+      - name: Check C# formatting
+        run: dotnet format whitespace Vesper.slnx --no-restore --verify-no-changes
+
       - name: Set up media tools and synthetic video
         run: ./eng/New-TestMedia.ps1 -Directory "$env:RUNNER_TEMP/vesper-media"
 

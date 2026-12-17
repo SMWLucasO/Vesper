@@ -141,7 +141,7 @@ public static partial class MediaTools
 
             try
             {
-                await RunProcessAsync("ffmpeg", CaptureArguments(target, hlsFolder, hardware),
+                await MediaProcess.RunAsync("ffmpeg", CaptureArguments(target, hlsFolder, hardware),
                     output => live != null ? live.PumpAsync(output.BaseStream, timeout.Token)
                         : output.BaseStream.CopyToAsync(Stream.Null, timeout.Token),
                     timeout.Token, target, ObserveProgress).ConfigureAwait(false);

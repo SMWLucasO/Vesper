@@ -3,8 +3,6 @@ using Vesper.Server;
 
 namespace Vesper.Player;
 
-public enum PlaybackMode { Direct, Compatible, LowBandwidth, Compact, Adaptive4K }
-
 public sealed class Playback : IAsyncDisposable
 {
     private readonly MediaServer? server;
@@ -48,7 +46,7 @@ public sealed class Playback : IAsyncDisposable
             if (video.Capture != null && (mode != PlaybackMode.Direct || duration.HasValue || startPosition.HasValue))
                 throw new ArgumentException("Live screen sharing does not have a playback mode or a saved position.");
             var adaptive = mode == PlaybackMode.Adaptive4K;
-            if (adaptive && (receiver.Kind != ReceiverKind.Dlna || (video.FilePath == null && !video.IsYouTubePage)))
+            if (adaptive && (!mode.SupportsReceiver(receiver.Kind) || !mode.SupportsSource(video)))
                 throw new ArgumentException("Adaptive 4K needs a DLNA TV and a local file or YouTube link.", nameof(mode));
             if (startPosition < TimeSpan.Zero || startPosition >= duration || (startPosition > TimeSpan.Zero && video.FilePath == null))
                 throw new ArgumentOutOfRangeException(nameof(startPosition));
@@ -65,7 +63,7 @@ public sealed class Playback : IAsyncDisposable
 
             MediaSource source;
             TimeSpan streamOffset = TimeSpan.Zero;
-            if (video.Capture != null || ((mode == PlaybackMode.LowBandwidth || adaptive) && video.FilePath != null))
+            if (video.Capture != null || (mode.IsProgressive() && video.FilePath != null))
             {
                 bool useHls = receiver.Kind == ReceiverKind.Cast;
                 if (video.Capture is { } target)
