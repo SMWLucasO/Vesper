@@ -34,9 +34,7 @@ internal static class SoundChecks
         main.Devices.Items.Add(new Receiver("Living room", IPAddress.Parse("192.0.2.16"), ReceiverKind.Cast,
             new Uri("cast://192.0.2.16:8009")));
         main.Devices.SelectedIndex = 0;
-        main.SelectVideo(local);
-        main.VideoTitle.Text = "Midnight in Iceland.mkv";
-        main.VideoDetail.Text = "MKV   ·   2160p   ·   1:52:15   ·   34.2 GB";
+        PreviewFixture.SelectFilm(main, local, showBitrate: false);
         if (reads != 0 || main.SoundButton.Visibility != Visibility.Visible)
             throw new InvalidOperationException("Volume must be read only on explicit open.");
         Click(main.SoundButton);
