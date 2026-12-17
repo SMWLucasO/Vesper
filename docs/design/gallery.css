@@ -1,0 +1,254 @@
+/* Dusk on the lake. Semantic colors and proportions are specified in Style.md. */
+:root {
+  --paper: #0A1121;
+  --panel: #121D34;
+  --raised: #1C2A46;
+  --hover: #253756;
+  --selected: #2B4063;
+  --line: #354666;
+  --rail: #8299BF;
+  --accent: #FFA16E;
+  --accent-hover: #FFB78C;
+  --accent-pressed: #F18B58;
+  --white: #FFF7E8;
+  --muted: #BCCBE0;
+  --disabled: #95A4BA;
+  --on-accent: #21172A;
+  --focus: #A9D9FF;
+  --alert: #FF8D82;
+  --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --art: url("../../src/Vesper/Assets/Dusk.png");
+  --gap: clamp(24px, 3.5vw, 64px);
+  color-scheme: dark;
+  color: var(--white);
+  background: var(--paper);
+  font: 14px/20px "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  scrollbar-color: var(--rail) var(--paper);
+  scrollbar-width: thin;
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+::selection { color: var(--paper); background: var(--focus) }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
+body { margin: 0; display: grid; grid-template-columns: clamp(222px, 19vw, 300px) minmax(0, 1fr) }
+a { color: inherit; text-decoration: none }
+a:hover { color: var(--accent) }
+p, h1, h2, h3, figure, dl, dd { margin: 0 }
+h1, h3, .title { font: 600 22px/28px var(--display) }
+h2 { font-size: 15px; font-weight: 600; margin-bottom: 16px }
+strong { font-weight: 600 }
+.detail, small, figcaption, .note, footer, .small { color: var(--muted); font-size: 13px; line-height: 18px }
+small { display: block; font-weight: 400; margin-top: 2px }
+.time { font-size: 12px; line-height: 16px; color: var(--muted) }
+.rate { display: block; color: var(--white); font: 600 20px/24px var(--display); margin-top: 4px }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round }
+.small .icon, footer .icon { width: 16px; height: 16px }
+
+/* Gallery navigation */
+aside {
+  background: var(--panel); position: sticky; top: 0; height: 100dvh;
+  display: flex; flex-direction: column; overflow: auto;
+}
+.brand { background: var(--art) 70% 50% / cover; aspect-ratio: 1.36; flex: none; padding: 8% }
+.brand svg { width: 56%; fill: var(--white) }
+nav { padding: clamp(24px, 6vh, 60px) 12px 32px }
+nav h2 { color: var(--muted); padding-left: 12px; font-size: 13px; font-weight: 400 }
+nav a {
+  display: flex; align-items: center; gap: 16px; min-height: 44px;
+  margin-bottom: 4px; padding: 0 12px; border-radius: 6px; white-space: nowrap;
+}
+nav a span { color: var(--rail); font-size: 12px }
+nav a:hover { background: var(--hover); color: var(--white) }
+nav a[aria-current] { background: var(--selected); font-weight: 600 }
+nav a[aria-current] span { color: var(--accent) }
+footer { margin: auto 24px 24px; padding-top: 16px; border-top: 1px solid var(--line); display: grid; gap: 8px }
+main { padding: 0 var(--gap); width: min(100%, 1728px); margin-inline: auto; min-width: 0 }
+header, .between, figcaption { display: flex; align-items: center; justify-content: space-between; gap: 12px }
+header { min-height: 84px; border-bottom: 1px solid var(--line) }
+.tabs { display: flex; gap: 16px; flex-wrap: wrap }
+.tabs :is(a, button) {
+  position: relative; display: inline-flex; align-items: center; height: 36px;
+  color: var(--muted); background: transparent; padding: 0 4px; border: 0;
+}
+.tabs :is(a, button):is(:hover, [aria-current], [aria-pressed=true]) { color: var(--white); background: transparent }
+.tabs :is([aria-current], [aria-pressed=true])::after {
+  content: ""; height: 3px; background: var(--accent); border-radius: 2px;
+  position: absolute; inset: auto 4px 0;
+}
+figure { padding: 20px 0 }
+#zoom { display: grid; place-items: center; cursor: zoom-in }
+#plate { display: block; max-width: 100%; height: auto; width: auto; max-height: max(360px, calc(100dvh - 186px)) }
+figcaption { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px }
+figcaption a { color: var(--accent); flex: none }
+#demos { margin-bottom: 48px; max-width: 1080px; margin-inline: auto }
+.note { margin: 20px 0 28px }
+#result:not(:empty), #picked:not(:empty) { margin-top: 16px; color: var(--accent) }
+.split { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin: 24px 0 }
+.wrap, .inline, [data-icon] { display: inline-flex; gap: 8px; align-items: center }
+.wrap { display: flex; gap: 12px; flex-wrap: wrap }
+.wrap + .wrap, p + .wrap { margin-top: 16px }
+.inline { min-height: 36px; cursor: pointer; margin-right: 12px }
+#inks { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 12px }
+.ink { font-size: 13px; line-height: 18px }
+.ink::before { content: ""; display: block; background: var(--color); height: 42px; border-radius: 6px; margin-bottom: 4px; outline: 1px solid var(--line) }
+.ink small { font-size: 12px; margin: 0 }
+#try-library .split { margin: 28px 0; padding: 24px 0; border-block: 1px solid var(--line) }
+#try-library p { margin: 6px 0 }
+#symbols { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 16px }
+#symbols span { display: grid; justify-items: center; gap: 6px; font-size: 12px; color: var(--muted) }
+#symbols svg { color: var(--white) }
+
+/* Working specimens */
+button, input { font: inherit; color: inherit }
+button {
+  background: var(--raised); height: 38px; border-radius: 6px; padding: 0 14px; cursor: pointer;
+  display: inline-flex; justify-content: center; align-items: center; gap: 8px;
+  border: 1px solid var(--line); white-space: nowrap;
+}
+button.quiet { background: transparent; border-color: transparent }
+button:hover, .choices label:hover { background: var(--hover) }
+button:active { background: var(--selected) }
+button.primary, button.ivory { background: var(--accent); color: var(--on-accent); font-weight: 600; border: 0 }
+button.ivory { background: var(--white) }
+button:is(.primary, .ivory):hover { background: var(--accent-hover) }
+button:is(.primary, .ivory):active { background: var(--accent-pressed) }
+button:disabled, button.primary:disabled { background: var(--raised); color: var(--disabled); cursor: default }
+button.small { height: 32px; padding: 0 8px; color: var(--white) }
+input[type=checkbox] {
+  flex: none; margin: 0; width: 40px; height: 22px; border-radius: 12px; appearance: none;
+  border: 1px solid var(--rail); background: var(--paper); cursor: pointer;
+}
+input[type=checkbox]::before { display: block; content: ""; width: 14px; height: 14px; border-radius: 50%; margin: 3px; background: var(--white) }
+input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent) }
+input[type=checkbox]:checked::before { background: var(--on-accent); transform: translateX(18px) }
+input[type=text] {
+  display: block; width: 100%; background: var(--paper); caret-color: var(--accent);
+  border: solid var(--rail); border-width: 0 0 1px; border-radius: 6px; padding: 10px 12px;
+}
+input[type=text]:focus { border-color: var(--accent) }
+.control { display: flex; gap: 12px; align-items: center }
+.control button { background: transparent; border: none; padding: 0; width: 32px; height: 32px; font-size: 20px }
+.control button:hover { background: var(--hover) }
+.control button:disabled { color: var(--disabled) }
+.control output { min-width: 28px; text-align: right }
+input[type=range] {
+  appearance: none; display: block; flex: 1; width: 100%; min-width: 0; height: 32px; margin: 0; cursor: pointer;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--rail) var(--fill)) center / 100% 4px no-repeat;
+}
+input[type=range]::-webkit-slider-thumb { appearance: none; height: 16px; width: 16px; border-radius: 50%; background: var(--white) }
+input[type=range]::-moz-range-thumb { border: 0; height: 16px; width: 16px; border-radius: 50%; background: var(--white) }
+output { color: var(--accent); font-weight: 600 }
+.panel, .flyout, dialog, .popover { padding: 24px; border-radius: 10px; background: var(--panel); color: var(--white); border: 1px solid var(--line) }
+.flyout, .popover, dialog { box-shadow: 0 8px 18px #0004 }
+.flyout, .popover { padding: 16px; background: var(--raised) }
+.divider { border-top: 1px solid var(--line); margin-block: 12px }
+.message { padding: 24px 8px; text-align: center; color: var(--muted); font-size: 13px }
+progress { display: block; width: 100%; height: 4px; margin-top: 16px; accent-color: var(--accent) }
+
+/* Sources and receivers */
+.app { max-width: 896px; display: grid; grid-template-columns: minmax(0, 1fr) clamp(296px, 36%, 350px); min-height: 478px; border: 1px solid var(--line); border-radius: 10px }
+.source, .cover, .relative { position: relative }
+.source { display: grid; grid-template-rows: 1fr auto }
+.cover { background: var(--art) 73% center / cover; min-height: 200px; border-radius: 9px 0 0 0 }
+.cover svg { width: 36%; max-width: 182px; margin: 24px; fill: var(--white) }
+#drop { position: absolute; inset: 4px; background: #0a1121ce; outline: 2px solid var(--accent); display: grid; place-items: center; font: 600 22px/28px var(--display) }
+.source-actions { padding: 20px }
+.source-actions .wrap { margin-top: 16px; gap: 8px }
+.source-actions button { padding: 0 10px }
+.receiver { display: flex; flex-direction: column; padding: 20px; background: var(--panel); border-radius: 0 9px 9px 0 }
+.receiver .between:first-child { margin-bottom: 12px }
+#devices, #scanning { flex: 1 }
+.app + .wrap { margin-top: 16px }
+.choices label, .row {
+  display: flex; align-items: center; justify-content: flex-start; gap: 12px; cursor: pointer;
+  height: auto; min-height: 56px; padding: 8px 12px; border-radius: 6px; position: relative;
+}
+.choices input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0 }
+.choices label:has(:focus-visible) { outline: 2px solid var(--focus); outline-offset: 1px }
+.choices label:has(:checked) { background: var(--selected) }
+.choices label > span { flex: 1; font-weight: 600 }
+.choices label svg:last-child { visibility: hidden; width: 16px; height: 16px }
+.choices label:has(:checked) svg { visibility: visible; color: var(--accent) }
+.popover { position: absolute; bottom: 100%; padding: 4px; width: 100%; z-index: 1 }
+.popover label { min-height: 48px; padding: 6px 8px }
+.row { width: 100%; text-align: left; margin-bottom: 8px; padding: 4px 8px; white-space: normal }
+.row > span:last-child { margin-left: auto }
+.row[aria-expanded=true] > span:last-child { transform: rotate(180deg) }
+#spec { margin: 4px 0 }
+#try-playback .panel { display: flex; flex-direction: column }
+.state { margin: 24px 0 8px; color: var(--accent) }
+.state::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: currentColor; margin-right: 8px }
+.state.sharing::before { background: var(--alert) }
+.transport { display: grid; align-content: center; min-height: 184px; flex: 1 }
+.trace { margin-top: 20px; fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; width: 100% }
+.controls { display: flex; justify-content: center; align-items: center; gap: 16px; margin-bottom: 16px }
+.controls button { height: 52px; width: 52px; flex-direction: column; gap: 0; font-size: 12px }
+.controls .icon { width: 24px; height: 24px }
+.round { border-radius: 50% }
+.flyout + label { margin-top: 12px }
+#volume, #unavailable { min-height: 76px; margin-top: 12px }
+#volume output { margin-left: 8px }
+#boost { margin: 8px 0 }
+.picker { width: min(100%, 468px); margin-inline: auto }
+.picker > .between { margin-top: 16px }
+.picker + label { display: flex; justify-content: center; margin: 16px auto }
+#sources { background: var(--paper); border-radius: 6px; margin-top: 8px; padding: 8px; height: 216px; overflow-y: auto }
+#sources .message { display: grid; height: 100%; place-content: center }
+.actions { display: flex; gap: 8px; background: var(--paper); padding: 20px 24px; margin: 20px -24px -24px; border-radius: 0 0 10px 10px }
+.actions button { flex: 1 }
+#picked:not(:empty) { margin-top: 32px }
+dialog { width: min(calc(100% - 24px), 444px) }
+dialog::backdrop { background: #070b17bc }
+dialog p, #try-dialogs .panel p { margin: 8px 0 16px }
+#try-dialogs .wrap { margin-bottom: 32px }
+.notice { padding: 8px 12px; display: flex; align-items: center; gap: 12px; border-radius: 6px; border: 1px solid var(--alert); background: var(--panel) }
+.notice > span:first-child { color: var(--alert) }
+.notice button { margin-left: auto; padding: 0 8px }
+#help { width: min(100% - 24px, 520px) }
+#help .actions { justify-content: end }
+#help .actions button { flex: none; min-width: 128px }
+#help-tabs { margin: 12px 0 20px }
+#help-content { min-height: 260px }
+dl { max-width: 560px; display: grid; grid-template-columns: 1fr auto; gap: 12px 8px }
+dd { color: var(--accent); text-align: right; font-weight: 600 }
+.locked { margin: 20px 0 8px; height: 4px; background: var(--line); border-radius: 2px }
+.locked div { width: 41.72%; height: 100%; background: var(--rail); border-radius: inherit }
+#try-states .wrap { margin-top: 24px }
+
+@media (max-width: 1199px) {
+  #inks { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+}
+@media (max-width: 1000px) {
+  body { display: block }
+  aside { height: auto; position: static; display: grid; grid-template-columns: 136px 1fr }
+  .brand { aspect-ratio: auto; display: flex; align-items: center; background: none; padding: 20px }
+  .brand svg { width: 100% }
+  nav { padding: 12px; display: grid; grid-template-columns: repeat(3, 1fr); align-items: center; gap: 4px }
+  nav a { min-height: 38px; padding: 0 10px; margin: 0 }
+  nav h2, nav span, footer { display: none }
+  header { min-height: 72px }
+  #plate { max-height: max(360px, calc(100dvh - 240px)) }
+}
+@media (max-width: 760px) {
+  :root { --gap: 16px }
+  aside { display: block }
+  .brand { padding: 16px 16px 4px }
+  .brand svg { width: 90px }
+  nav { padding: 8px 12px }
+  header { flex-wrap: wrap; padding: 16px 0; gap: 8px }
+  .split, .app { grid-template-columns: minmax(0, 1fr) }
+  .cover { border-radius: 9px 9px 0 0 }
+  .receiver { border-radius: 0 0 9px 9px }
+  #devices { min-height: 140px }
+  .picker .between { flex-wrap: wrap }
+  .picker label.between { flex-wrap: nowrap }
+  .tabs { gap: 8px }
+  .source-actions button { padding: 0 8px }
+  #symbols { grid-template-columns: repeat(5, minmax(0, 1fr)) }
+}
+@media (max-width: 520px) {
+  nav { grid-template-columns: repeat(2, 1fr) }
+  nav a { min-height: 34px; font-size: 13px; padding: 0 6px }
+  #inks { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Vesper · Component studies</title>
+  <link rel="icon" href="../../src/Vesper/Vesper.ico">
+  <link rel="stylesheet" href="gallery.css">
+  <script defer src="gallery.js"></script>
+</head>
+<body>
+  <aside>
+    <div class="brand">
+      <svg role="img" aria-label="Vesper" viewBox="0 0 270 87"><path fill-rule="evenodd" d="M0,1 H30 V3 C23,3 22,5 24,10 L38,48 L51,12 C53,6 51,4 43,3 V1 H64 V3 C59,4 57,6 55,12 L35,66 H31 L9,10 C7,5 5,4 0,3 Z M63,40 H81 C81,26 78,22 73,22 C68,22 64,27 63,40 Z M63,43 C63,54 68,60 77,60 C83,60 87,57 90,52 L92,53 C89,62 82,67 73,67 C59,67 51,58 51,44 C51,29 61,19 74,19 C86,19 92,28 92,43 Z M126,21 L127,34 H125 C123,26 119,22 112,22 C107,22 104,25 104,29 C104,33 107,35 116,39 C125,43 130,46 130,54 C130,62 122,67 113,67 C107,67 102,65 99,65 L97,66 L96,51 H98 C101,60 106,64 113,64 C119,64 122,61 122,57 C122,53 119,51 110,47 C101,43 97,39 97,32 C97,24 104,19 113,19 C118,19 122,21 124,21 Z M132,25 V23 L148,19 V27 C152,22 157,19 163,19 C174,19 181,28 181,42 C181,57 171,67 158,67 C154,67 151,66 148,65 V78 C148,82 149,83 156,84 V86 H132 V84 C137,83 138,82 138,78 V31 C138,27 137,26 132,25 Z M148,31 V55 C148,61 152,64 157,64 C165,64 169,56 169,43 C169,31 165,25 158,25 C154,25 151,27 148,31 Z M197,40 H215 C215,26 212,22 207,22 C202,22 198,27 197,40 Z M197,43 C197,54 202,60 211,60 C217,60 221,57 224,52 L226,53 C223,62 216,67 207,67 C193,67 185,58 185,44 C185,29 195,19 208,19 C220,19 226,28 226,43 Z M230,25 V23 L246,19 V31 C249,24 254,19 260,19 C265,19 268,22 268,26 C268,30 266,32 262,32 C258,32 257,27 254,27 C251,27 248,31 246,36 V58 C246,62 247,63 255,64 V66 H230 V64 C235,63 236,62 236,58 V31 C236,27 235,26 230,25 Z"/></svg>
+    </div>
+    <nav aria-label="Component studies">
+      <h2>Component studies</h2>
+      <a href="#library"><span>01</span>Foundations</a>
+      <a href="#receivers"><span>02</span>Sources &amp; TVs</a>
+      <a href="#playback"><span>03</span>Playback &amp; sound</a>
+      <a href="#sharing"><span>04</span>Screen sharing</a>
+      <a href="#dialogs"><span>05</span>Dialogs &amp; help</a>
+      <a href="#states"><span>06</span>Playback states</a>
+    </nav>
+    <footer>
+      <a href="Style.md">Style guide ↗</a>
+      <a href="Prompts.md">Image prompts ↗</a>
+    </footer>
+  </aside>
+  <main>
+    <header>
+      <h1 id="page-title">Foundations</h1>
+      <div class="tabs">
+        <a id="sheet-link" href="#library">Design sheet</a>
+        <a id="demo-link" href="#library/try">Try controls</a>
+      </div>
+    </header>
+    <figure id="sheet">
+      <a id="zoom" href="01-library.png" target="_blank" rel="noopener" title="Open the design sheet at full size">
+        <img id="plate" src="01-library.png" alt="Vesper control and interaction studies">
+      </a>
+      <figcaption>
+        <span id="caption"></span>
+        <a id="original" href="01-library.png" target="_blank" rel="noopener">Full size ↗</a>
+      </figcaption>
+    </figure>
+
+    <div id="demos" hidden>
+      <p class="note">Interactive samples use simulated data. They can't open files, capture your screen or control your TV.</p>
+      <section id="try-library">
+        <h2>Inks</h2>
+        <div id="inks"></div>
+        <div class="split">
+          <div>
+            <h2>Type</h2>
+            <p class="title">Midnight in Iceland</p>
+            <p class="rate">59.9 fps</p>
+            <p>Choose a screen or window</p>
+            <p class="detail">2160p &nbsp;·&nbsp; 1:52:15 &nbsp;·&nbsp; 34.2 GB</p>
+            <p class="time">46:50 &nbsp;/&nbsp; 1:52:15</p>
+          </div>
+          <div>
+            <h2>Actions</h2>
+            <div class="wrap"><button class="primary" data-toggle="Pause" data-icon="play">Play on TV</button>
+              <button data-dialog="link" data-icon="link">Paste link</button><button class="quiet" data-switch="details">Details</button></div>
+            <p class="detail" id="details" hidden>Use Tab to inspect keyboard focus. Hold a button to see its pressed state.</p>
+            <div class="wrap"><button disabled data-icon="play">Play on TV</button>
+              <label class="inline">Include audio <input type="checkbox" role="switch" checked></label></div>
+            <label class="control">Volume <input type="range" min="0" max="100" value="34"><output>34</output></label>
+          </div>
+        </div>
+        <h2>Symbols</h2>
+        <div id="symbols"></div>
+      </section>
+
+      <section id="try-receivers" hidden>
+        <div class="app">
+          <div class="source">
+            <div class="cover"><span id="drop" hidden>Release to open</span></div>
+            <div class="source-actions">
+              <h3 id="movie">Drop a video here</h3>
+              <p id="spec" class="detail" hidden>MKV &nbsp;·&nbsp; 2160p &nbsp;·&nbsp; 1:52:15 &nbsp;·&nbsp; 34.2 GB</p>
+              <div class="wrap">
+                <button id="sample-file" class="ivory" data-icon="folder">Open file</button>
+                <button data-dialog="link" data-icon="link">Paste link</button>
+                <button data-go="sharing" data-icon="screen">Screen or app</button>
+              </div>
+            </div>
+          </div>
+          <div class="receiver">
+            <div class="between"><h3>Cast to</h3><button class="quiet small" id="scan" data-icon="refresh">Rescan</button></div>
+            <div id="scanning" class="message" hidden>Looking for TVs…<progress></progress></div>
+            <div class="choices" id="devices" role="radiogroup" aria-label="Cast to"></div>
+            <div class="between">
+              <button class="quiet small" data-dialog="ip" data-icon="plus">Add by IP</button>
+              <button class="quiet small" data-dialog="help">Setup help</button>
+            </div>
+            <div class="divider"></div>
+            <div class="relative">
+              <button id="mode" class="row quiet" aria-expanded="false" aria-controls="modes">
+                <span data-icon="bolt"></span><span id="mode-name"></span><span data-icon="up"></span>
+              </button>
+              <div class="choices popover" id="modes" role="radiogroup" aria-label="Playback mode" hidden></div>
+            </div>
+            <button id="cast" class="primary" data-icon="play" data-go="playback" disabled>Play on TV</button>
+          </div>
+        </div>
+        <div class="wrap">
+          <label class="inline"><input id="drag" type="checkbox" role="switch">Preview drop target</label>
+          <label class="inline"><input id="empty" type="checkbox" role="switch">No TVs found</label>
+        </div>
+      </section>
+
+      <section id="try-playback" hidden>
+        <div class="split">
+          <div class="panel">
+            <div class="tabs" aria-label="Playback examples">
+              <button data-player="film" aria-pressed="true">Movie</button>
+              <button data-player="live" aria-pressed="false">Screen</button>
+              <button data-player="waiting" aria-pressed="false">Waiting</button>
+            </div>
+            <p class="state" id="state">Playing on TV</p>
+            <h3 id="tv-name">Hisense 50A72NQ</h3>
+            <p class="detail" id="transfer">14.2 GB read on this PC</p>
+            <div class="transport" id="film">
+              <div class="controls">
+                <button class="quiet" id="back" data-icon="back" aria-label="Back 10 seconds"></button>
+                <button class="round primary" id="pause" data-icon="pause" aria-label="Pause"></button>
+                <button class="quiet" id="forward" data-icon="forward" aria-label="Forward 10 seconds"></button>
+              </div>
+              <input aria-label="Seek" id="seek" type="range" min="0" max="6735" value="2810">
+              <div class="between time"><output for="seek" id="elapsed">46:50</output><span>1:52:15</span></div>
+            </div>
+            <div class="transport" id="live" hidden>
+              <div class="between">
+                <span class="detail">Encoding · NVENC<strong class="rate">59.9 fps</strong></span>
+                <span class="detail">Sending<strong class="rate">6 Mbps</strong></span>
+              </div>
+              <svg class="trace" viewBox="0 0 300 38" aria-label="Sample sending rate history" role="img">
+                <path d="M1 18 10 29 20 17 30 25 40 14 50 21 60 11 70 14 80 13 90 18 100 13 110 16 120 12 130 23 140 15 150 20 160 14 170 18 180 14 190 6 200 15 210 11 220 21 230 13 240 17 250 10 260 19 270 15 280 11 290 15 299 14"/>
+              </svg>
+            </div>
+            <div class="transport" id="waiting" hidden><progress aria-label="Waiting for TV"></progress></div>
+            <button id="stop" data-icon="stop">Stop</button>
+          </div>
+          <div>
+            <div class="flyout">
+              <div class="between"><strong data-icon="volume">Sound</strong><span class="detail">Hisense TV</span></div>
+              <div id="volume">
+                <div class="between"><label for="tv">TV volume <output for="tv">8</output></label>
+                  <button class="small" id="mute" data-toggle="Unmute">Mute</button></div>
+                <div class="control"><button data-step="-1" aria-label="Decrease TV volume">−</button>
+                  <input id="tv" type="range" min="0" max="100" value="8">
+                  <button data-step="1" aria-label="Increase TV volume">+</button></div>
+              </div>
+              <p id="unavailable" class="message" hidden>Use the TV remote for volume.</p>
+              <div class="divider"></div>
+              <label class="between" for="boost">PC stream boost <output for="boost">+6 dB</output></label>
+              <div class="control"><button data-step="-1" aria-label="Decrease boost">−</button>
+                <input id="boost" type="range" min="0" max="24" value="6">
+                <button data-step="1" aria-label="Increase boost">+</button></div>
+              <div class="detail">Only affects the sound you share.</div>
+            </div>
+            <label class="inline"><input id="offline" type="checkbox" role="switch">TV controls unavailable</label>
+          </div>
+        </div>
+      </section>
+      <section id="try-sharing" hidden>
+        <div class="picker panel">
+          <h3>Choose what to share</h3>
+          <div class="between">
+            <div class="tabs">
+              <button data-source="screen" aria-pressed="true">Entire screen</button>
+              <button data-source="app" aria-pressed="false">App window</button>
+            </div>
+            <button id="refresh" class="quiet small" data-icon="refresh">Refresh</button>
+          </div>
+          <div id="sources" class="choices" role="radiogroup" aria-label="Available sources"></div>
+          <label class="between">
+            <span id="scope">Include PC audio<small>Shares all sound from this PC, including notifications.</small></span>
+            <input id="audio" type="checkbox" role="switch">
+          </label>
+          <div class="actions">
+            <button id="select" class="primary">Select screen</button>
+            <button id="cancel">Cancel</button>
+          </div>
+          <p id="picked" class="detail" role="status"></p>
+        </div>
+        <label class="inline"><input id="missing" type="checkbox" role="switch">No available sources</label>
+      </section>
+
+      <section id="try-dialogs" hidden>
+        <h2>Input prompts</h2>
+        <div class="wrap">
+          <button data-dialog="link" data-icon="link">Paste link</button>
+          <button data-dialog="ip" data-icon="plus">Add by IP</button>
+          <button data-dialog="time" data-icon="clock">Start time</button>
+          <button class="quiet" data-dialog="help" data-icon="help">Setup help</button>
+        </div>
+        <h2>Feedback</h2>
+        <div class="notice" id="notice">
+          <span data-icon="alert"></span><span>No compatible TV responded. Check the address and try again.</span>
+          <button class="quiet" aria-label="Dismiss" data-icon="close" id="dismiss"></button>
+        </div>
+        <button id="show-notice" hidden>Show warning</button>
+        <div class="split">
+          <div class="panel">
+            <h3>Looking for TVs…</h3>
+            <p class="detail">Searching your local network.</p>
+            <progress aria-label="Searching"></progress>
+          </div>
+          <div class="panel">
+            <h3>No TVs found</h3>
+            <p class="detail">Enable Content Sharing on your TV, then select Rescan.</p>
+            <button class="quiet" data-icon="refresh" data-go="receivers">Rescan</button>
+          </div>
+        </div>
+        <h2>Keyboard shortcuts</h2>
+        <dl id="shortcuts"></dl>
+      </section>
+      <section id="try-states" hidden>
+        <div class="split">
+          <div class="choices" id="phases" role="radiogroup" aria-label="Playback state"></div>
+          <div class="panel" aria-live="polite">
+            <p class="state" id="phase"></p>
+            <h3>Hisense 50A72NQ</h3>
+            <p id="phase-detail" class="detail"></p>
+            <progress id="pending" aria-label="Waiting"></progress>
+            <div class="divider"></div>
+            <strong>Midnight in Iceland.mkv</strong>
+            <small>MKV &nbsp;·&nbsp; 2160p &nbsp;·&nbsp; 1:52:15 &nbsp;·&nbsp; 34.2 GB</small>
+            <div class="locked"><div></div></div>
+            <div class="between time"><span>46:50</span><span>Adaptive 4K · Seeking unavailable</span></div>
+            <div class="wrap">
+              <button class="primary" data-resume="2810">Resume from 46:50</button>
+              <button data-resume="0">Start over</button>
+            </div>
+          </div>
+        </div>
+      </section>
+      <p class="detail" id="result" role="status"></p>
+    </div>
+  </main>
+  <dialog id="prompt" aria-labelledby="prompt-title">
+    <form method="dialog" autocomplete="off">
+      <h3 id="prompt-title"></h3>
+      <p id="prompt-detail" class="detail"></p>
+      <input id="entry" type="text" aria-labelledby="prompt-title" aria-describedby="prompt-detail" required autofocus>
+      <div class="actions">
+        <button id="submit" class="primary" value="confirm">Confirm</button>
+        <button value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="help" aria-labelledby="help-title">
+    <h3 id="help-title">Vesper help</h3>
+    <div class="tabs" id="help-tabs">
+      <button aria-pressed="true">TV setup</button><button aria-pressed="false">Playback</button>
+      <button aria-pressed="false">Screen sharing</button><button aria-pressed="false">Shortcuts</button>
+    </div>
+    <div id="help-content"></div>
+    <form method="dialog" class="actions"><button class="primary">Close</button></form>
+  </dialog>
+</body>
+</html>
