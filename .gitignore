@@ -1,0 +1,16 @@
+bin/
+obj/
+.vs/
+artifacts/
+*.user
+*.suo
+TestResults/
+dist/
+*.lnk
+.idea/
+.env
+.env.*
+!.env.example
+*.binlog
+playback-*.csv
+monitor-next-playback

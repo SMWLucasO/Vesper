@@ -1,0 +1,20 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Vesper.Cast/Vesper.Cast.csproj" />
+    <Project Path="src/Vesper.Core/Vesper.Core.csproj" />
+    <Project Path="src/Vesper.Dlna/Vesper.Dlna.csproj" />
+    <Project Path="src/Vesper.Player/Vesper.Player.csproj" />
+    <Project Path="src/Vesper.Server/Vesper.Server.csproj" />
+    <Project Path="src/Vesper/Vesper.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CaptureCheck/CaptureCheck.csproj" />
+    <Project Path="tests/Vesper.Cast.Tests/Vesper.Cast.Tests.csproj" />
+    <Project Path="tests/Vesper.Dlna.Tests/Vesper.Dlna.Tests.csproj" />
+    <Project Path="tests/Vesper.Server.Tests/Vesper.Server.Tests.csproj" />
+    <Project Path="tests/Vesper.Tests/Vesper.Tests.csproj" />
+    <Project Path="tests/ReceiverCheck/ReceiverCheck.csproj" />
+    <Project Path="tests/StreamingBench/StreamingBench.csproj" />
+    <Project Path="tests/UiSmoke/UiSmoke.csproj" />
+  </Folder>
+</Solution>

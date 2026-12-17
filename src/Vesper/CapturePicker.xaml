@@ -1,0 +1,115 @@
+<Window x:Class="Vesper.CapturePicker"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Choose what to share" Width="492" Height="532" WindowStyle="None"
+        ShowInTaskbar="False" AllowsTransparency="True" ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner" Background="Transparent" Foreground="{StaticResource White}"
+        FontFamily="{StaticResource UI}" FontSize="14" TextOptions.TextFormattingMode="Display"
+        UseLayoutRounding="True" KeyboardNavigation.TabNavigation="Cycle">
+    <Window.Resources>
+        <Style TargetType="RadioButton" BasedOn="{StaticResource Tab}"/>
+        <Style TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ToolTip" Value="{Binding AccessibleName}"/>
+            <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleName}"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Tile" Height="56" Margin="0,1" Background="Transparent" CornerRadius="4" BorderThickness="1">
+                            <Grid Margin="13,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="38"/><ColumnDefinition/><ColumnDefinition Width="26"/>
+                                </Grid.ColumnDefinitions>
+                                <Path x:Name="Symbol" Stroke="{StaticResource White}" StrokeThickness="1.5" StrokeLineJoin="Round"
+                                      HorizontalAlignment="Left" VerticalAlignment="Center" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+                                      Data="M3,1 H21 Q23,1 23,3 V14 Q23,16 21,16 H3 Q1,16 1,14 V3 Q1,1 3,1 Z M12,16 V19 M6,19 H18"/>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding Name}" Foreground="{StaticResource White}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Detail}" Foreground="{StaticResource Muted}" FontSize="12"
+                                               Margin="0,2,0,0" TextTrimming="CharacterEllipsis"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="2" x:Name="Check" Visibility="Hidden" HorizontalAlignment="Right"
+                                           Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Accent}"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding Target.Kind}" Value="Window">
+                                <Setter TargetName="Symbol" Property="Data" Value="M3,1 H21 Q23,1 23,3 V17 Q23,19 21,19 H3 Q1,19 1,17 V3 Q1,1 3,1 Z M1,6 H23 M4,3.5 H5 M8,3.5 H9"/>
+                            </DataTrigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Tile" Property="Background" Value="#0FFFFFFF"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Tile" Property="Background" Value="#24324C"/>
+                                <Setter TargetName="Symbol" Property="Stroke" Value="{StaticResource Accent}"/>
+                                <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Tile" Property="BorderBrush" Value="White"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Border Background="#1B1B1B" Margin="12" CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" Opacity=".65" ShadowDepth="4" Direction="270"/>
+            </Border.Effect>
+        </Border>
+        <Border Margin="12" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Panel}" CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition/>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="{Binding Title, RelativeSource={RelativeSource AncestorType=Window}}" Style="{StaticResource Heading}"
+                           Margin="24,19,24,11" MouseLeftButtonDown="Move"/>
+                <Grid Grid.Row="1" Margin="17,0,14,9">
+                    <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
+                        <RadioButton x:Name="Screens" Content="Entire screen" Checked="KindChanged"/>
+                        <RadioButton x:Name="Windows" Content="App window" Margin="10,0,0,0" Checked="KindChanged"/>
+                    </StackPanel>
+                    <Button x:Name="RefreshButton" HorizontalAlignment="Right" Style="{StaticResource Quiet}"
+                            AutomationProperties.Name="Refresh list" Click="Refresh">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource Icon}" FontSize="14" Text="&#xE72C;" Margin="0,0,7,0"/>
+                            <TextBlock Text="Refresh" FontSize="13"/>
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Border Grid.Row="2" Margin="24,0" Background="{StaticResource Paper}" CornerRadius="6">
+                    <Grid>
+                        <ListBox x:Name="Sources" Foreground="{StaticResource White}" BorderThickness="0" Margin="4"
+                                 Padding="0" Background="Transparent" SelectionChanged="SelectionChanged"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False">
+                            <ListBox.Resources>
+                                <Style TargetType="ScrollBar" BasedOn="{StaticResource RailScroll}"/>
+                            </ListBox.Resources>
+                        </ListBox>
+                        <TextBlock x:Name="Missing" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center"
+                                   Foreground="{StaticResource Muted}" LineHeight="20" Margin="36,0" AutomationProperties.LiveSetting="Polite"/>
+                    </Grid>
+                </Border>
+                <CheckBox x:Name="Audio" Grid.Row="3" Margin="21,9,21,12" Style="{StaticResource Switch}"
+                          AutomationProperties.Name="{Binding Text, ElementName=AudioTitle}"
+                          AutomationProperties.HelpText="{Binding Text, ElementName=AudioScope}">
+                    <StackPanel>
+                        <TextBlock x:Name="AudioTitle" Foreground="{StaticResource White}" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="AudioScope" Foreground="{StaticResource Muted}" FontSize="13" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                    </StackPanel>
+                </CheckBox>
+                <Border Grid.Row="4" Background="{StaticResource Paper}" CornerRadius="0,0,8,8" Padding="24,18">
+                    <UniformGrid Rows="1">
+                        <Button x:Name="Confirm" IsEnabled="False" Style="{StaticResource Primary}" IsDefault="True" Click="Accept"
+                                ToolTip="Sharing starts only when you choose Start sharing." Margin="0,0,4,0"/>
+                        <Button Content="Cancel" IsCancel="True" Margin="4,0,0,0"/>
+                    </UniformGrid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

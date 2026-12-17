@@ -1,0 +1,74 @@
+using System.Runtime.InteropServices;
+
+namespace Vesper.Player;
+
+public enum CaptureKind { Monitor, Window }
+
+/// <summary>Live gain for playback sound in this selection. Zero leaves PCM unchanged.</summary>
+public sealed class CaptureVolume
+{
+    public const int MaxBoostDb = 24;
+    private int _boostDb;
+
+    public int BoostDb
+    {
+        get => Volatile.Read(ref _boostDb);
+        set => Volatile.Write(ref _boostDb, Math.Clamp(value, 0, MaxBoostDb));
+    }
+}
+
+/// <summary>One explicit Windows selection. The label is for local display only.</summary>
+public sealed record CaptureTarget(CaptureKind Kind, nint Handle, uint ProcessId, string Label, bool IncludeAudio)
+{
+    // Record copies made when toggling IncludeAudio retain the same live control.
+    public CaptureVolume Volume { get; } = new();
+
+    internal void Validate()
+    {
+        if (Handle == 0 || !Enum.IsDefined(Kind) || (Kind == CaptureKind.Window) != (ProcessId != 0))
+            throw new ArgumentException("Select a screen or window to share.");
+    }
+
+    // A window title can change or match several applications. Check the original
+    // owner before starting capture, including any software encoder retry.
+    internal void EnsureAvailable(bool starting)
+    {
+        Validate();
+        if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18362))
+            throw new PlatformNotSupportedException("Screen sharing requires a recent version of Windows 10 or Windows 11.");
+        if (Kind == CaptureKind.Window)
+        {
+            if (GetWindowThreadProcessId(Handle, out uint pid) == 0 || pid != ProcessId || !IsWindowVisible(Handle))
+                throw new IOException("The selected window is no longer available. Choose a window again.");
+            if (starting && IsIconic(Handle))
+                throw new IOException("Restore the selected window before sharing it.");
+        }
+        else
+        {
+            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+            if (!GetMonitorInfoW(Handle, ref info))
+                throw new IOException("That display is no longer connected. Choose a screen again.");
+        }
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public int Left, Top, Right, Bottom;
+        public int WorkLeft, WorkTop, WorkRight, WorkBottom;
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern bool GetMonitorInfoW(nint monitor, ref MonitorInfo info);
+
+    [DllImport("user32.dll")]
+    private static extern uint GetWindowThreadProcessId(nint window, out uint processId);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(nint window);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(nint window);
+}

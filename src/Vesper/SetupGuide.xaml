@@ -1,0 +1,92 @@
+<Window x:Class="Vesper.SetupGuide"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Vesper help" Width="514" Height="517" WindowStyle="None"
+        ResizeMode="NoResize" ShowInTaskbar="False" AllowsTransparency="True"
+        Background="Transparent" Foreground="{StaticResource White}"
+        FontFamily="{StaticResource UI}" FontSize="14" WindowStartupLocation="CenterOwner"
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Shown"/>
+        <Style TargetType="RadioButton" BasedOn="{StaticResource Tab}">
+            <Setter Property="Margin" Value="0,0,9,0"/>
+        </Style>
+        <Style x:Key="Topic" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+        </Style>
+        <Style x:Key="Instructions" TargetType="TextBlock">
+            <Setter Property="Margin" Value="0,4,0,17"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="LineHeight" Value="20"/>
+            <Setter Property="Foreground" Value="{StaticResource Muted}"/>
+        </Style>
+    </Window.Resources>
+    <Grid>
+        <Border Background="{StaticResource Paper}" Margin="12" CornerRadius="8">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="24" Opacity=".65" ShadowDepth="4" Direction="270"/>
+            </Border.Effect>
+        </Border>
+        <Border Margin="12" Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                    <RowDefinition/><RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <TextBlock Text="Vesper help" Style="{StaticResource Heading}" Margin="24,19,24,10" MouseLeftButtonDown="Move"/>
+                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="17,0,17,14" KeyboardNavigation.DirectionalNavigation="Cycle">
+                    <RadioButton x:Name="Television" Content="TV setup" Checked="ChangePage"/>
+                    <RadioButton x:Name="Films" Content="Playback" Checked="ChangePage"/>
+                    <RadioButton x:Name="Sharing" Content="Screen sharing" Checked="ChangePage"/>
+                    <RadioButton x:Name="Keys" Content="Shortcuts" Checked="ChangePage"/>
+                </StackPanel>
+                <ScrollViewer Grid.Row="2" x:Name="Pages" Margin="24,0,12,8" Padding="0,1,12,0"
+                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <ScrollViewer.Resources>
+                        <Style TargetType="ScrollBar" BasedOn="{StaticResource RailScroll}"/>
+                    </ScrollViewer.Resources>
+                    <Grid>
+                        <StackPanel Visibility="{Binding IsChecked, ElementName=Television, Converter={StaticResource Shown}}">
+                            <TextBlock Style="{StaticResource Topic}" Text="Connect to the same network"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Connect your PC and TV to the same home network. Avoid guest Wi-Fi. Ethernet or a strong 5 GHz signal helps with larger videos."/>
+                            <TextBlock Style="{StaticResource Topic}" Text="Enable sharing on your TV"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="On Hisense, open Settings → Connection → Mobile Device Connection → Content Sharing (Content delen). Turn it on and select Rescan in Vesper. A Chromecast works too."/>
+                            <TextBlock Style="{StaticResource Topic}" Text="TV missing from the list?"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Try Add by IP and enter your TV’s local address. Check that Windows Firewall allows Vesper on your private network."/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsChecked, ElementName=Films, Converter={StaticResource Shown}}">
+                            <TextBlock Style="{StaticResource Topic}" Text="Choose a mode above Play on TV"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Direct play sends your original file. YouTube defaults to Highest quality and downloads a temporary copy first."/>
+                            <TextBlock Style="{StaticResource Topic}" Text="For slower connections"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Adaptive 4K needs NVIDIA graphics and a DLNA TV. It adjusts HEVC compression for files or YouTube, up to 4K without upscaling. Some detail can be lost. Weak Wi-Fi reduces local files to 480p or lower. Both modes allow pause and disable seeking."/>
+                            <TextBlock Style="{StaticResource Topic}" Text="For seeking and compatibility"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Smaller MP4 (up to 480p) and Compatible MP4 (up to 1080p) use FFmpeg and temporary space to convert the entire file first."/>
+                        </StackPanel>
+                        <StackPanel Visibility="{Binding IsChecked, ElementName=Sharing, Converter={StaticResource Shown}}">
+                            <TextBlock Style="{StaticResource Topic}" Text="Share one window or an entire display"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Choose Screen or app, select a source and a TV, then choose Start sharing. Leave the app window open and unminimized. If a fullscreen app minimizes when you switch away, share the display and return to the app."/>
+                            <TextBlock Style="{StaticResource Topic}" Text="Choose sound before you start"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Audio starts off. Display audio includes all PC sound. App audio includes the app’s other windows. Choose Sound to boost shared audio before or during a session."/>
+                            <TextBlock Style="{StaticResource Topic}" Text="During sharing"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Vesper shows the PC’s average encoding speed and recent send rate. Stop first to switch sources or turn audio on or off."/>
+                        </StackPanel>
+                        <Grid Visibility="{Binding IsChecked, ElementName=Keys, Converter={StaticResource Shown}}">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <TextBlock LineHeight="33" LineStackingStrategy="BlockLineHeight">
+                                Open a file<LineBreak/>Paste a video link<LineBreak/>Choose a screen or window<LineBreak/>Set a start time for a local file<LineBreak/>Open sound controls when available<LineBreak/>Pause or resume video<LineBreak/>Stop playback or sharing<LineBreak/>Open Vesper help
+                            </TextBlock>
+                            <TextBlock Grid.Column="1" LineHeight="33" LineStackingStrategy="BlockLineHeight" TextAlignment="Right"
+                                       FontWeight="SemiBold" Foreground="{StaticResource Accent}">
+                                Ctrl + O<LineBreak/>Ctrl + V<LineBreak/>Ctrl + S<LineBreak/>Ctrl + G<LineBreak/>Ctrl + M<LineBreak/>Space<LineBreak/>Esc<LineBreak/>F1
+                            </TextBlock>
+                        </Grid>
+                    </Grid>
+                </ScrollViewer>
+                <Border Grid.Row="3" Padding="24,16" Background="{StaticResource Paper}" CornerRadius="0,0,8,8">
+                    <Button Style="{StaticResource Primary}" IsCancel="True" Content="Close" HorizontalAlignment="Right" Width="126"/>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>
