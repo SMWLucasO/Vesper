@@ -64,7 +64,7 @@ public partial class MainWindow
         {
             // Reserve the slider row while the receiver responds, so the
             // boost thumb stays put if a slow read finishes during a drag.
-            TvRegion.MinHeight = SoundReceiver == null ? 0 : 64;
+            TvRegion.MinHeight = SoundReceiver == null ? 0 : 68;
             string message = SoundReceiver == null ? Devices.SelectedItem == null ? "" : "Use the TV remote for volume." :
                 tvAudio.Loading ? "Reading TV volume…" :
                 tvAudio.Failed ? "TV volume unavailable." : "";

@@ -1,4 +1,5 @@
 using System.Windows;
+using System.Windows.Input;
 
 namespace Vesper;
 
@@ -27,5 +28,11 @@ public partial class Prompt : Window
     }
 
     public string? Ask() => ShowDialog() == true ? Input.Text.Trim() : null;
+
+    private void Move(object sender, MouseButtonEventArgs e)
+    {
+        if (e.LeftButton == MouseButtonState.Pressed) DragMove();
+    }
+
     private void Accept(object sender, RoutedEventArgs e) => DialogResult = true;
 }

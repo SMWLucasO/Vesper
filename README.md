@@ -37,8 +37,8 @@ Direct play sends the original picture and soundtrack. It works without FFmpeg w
 ## Screen sharing
 
 <p align="center">
-  <a href="docs/images/picker.png"><img src="docs/images/picker.png" width="33%" alt="Choose a display or an app window and opt in to sharing sound"></a>
-  <a href="docs/images/live.png"><img src="docs/images/live.png" width="64%" alt="Live display sharing with encoder frame rate and a send-rate graph"></a>
+  <a href="docs/images/picker.png"><img src="docs/images/picker.png" width="38%" alt="Choose a display or an app window and opt in to sharing sound"></a>
+  <a href="docs/images/live.png"><img src="docs/images/live.png" width="58%" alt="Live display sharing with encoder frame rate and a send-rate graph"></a>
 </p>
 
 Press <kbd>Ctrl</kbd> + <kbd>S</kbd> and pick **Entire screen** or **App window**. Choose whether to include sound, then select **Start sharing**. Vesper targets **1080p at 60 fps** over DLNA and **30 fps** on Google Cast. The receiver can add its own delay.

@@ -38,6 +38,7 @@ internal static class CaptureChecks
             throw new InvalidOperationException("A fresh picker must not select a source, inspect windows or enable sound.");
         picker.Sources.SelectedIndex = 1;
         Draw("screens");
+        DesignChecks.Picker(picker, audio: false);
         picker.Audio.IsChecked = true;
         var display = picker.Selection;
         if (display is not { Kind: CaptureKind.Monitor, Handle: 202, ProcessId: 0, IncludeAudio: true } ||
@@ -49,6 +50,7 @@ internal static class CaptureChecks
         picker.Sources.SelectedIndex = 0;
         picker.Audio.IsChecked = true;
         Draw("windows");
+        DesignChecks.Picker(picker, audio: true);
         var window = picker.Selection;
         if (window is not { Kind: CaptureKind.Window, Handle: 303, ProcessId: 52, IncludeAudio: true } ||
             window.Label.Contains("Hidden") || !picker.AudioScope.Text.Contains("other windows"))
@@ -117,6 +119,7 @@ internal static class CaptureChecks
             main.ShowPlaybackWarning(PlaybackController.NoStatus);
             if (main.Sharing.Visibility != Visibility.Visible || !main.Stop.IsEnabled || main.LiveReadout.Visibility == Visibility.Visible)
                 throw new InvalidOperationException("A loss of status hid active sharing.");
+            if (target.Kind == CaptureKind.Monitor) render("display-no-status");
             main.UpdateReadout(new(live, bytes + 625_000, false), TimeSpan.FromSeconds(46));
             if (main.SendRate.Text != "—" || main.SendTrace.Points.Count != 0)
                 throw new InvalidOperationException("Stale values after a reporting gap.");

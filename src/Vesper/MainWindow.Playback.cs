@@ -167,8 +167,8 @@ public partial class MainWindow
         SkipBack.IsEnabled = SkipForward.IsEnabled = !IsProgressive;
         NoSeek.Text = $"{ModeTitle.Text} · seeking unavailable";
         NoSeek.Visibility = playing && IsProgressive ? Visibility.Visible : Visibility.Collapsed;
-        dragging = paused = commandPending = false;
-        PauseIcon.Text = "\uE769";
+        dragging = commandPending = false;
+        SetPaused(false);
         RefreshPlay();
     }
 
@@ -179,10 +179,12 @@ public partial class MainWindow
         ShowPlaybackStatus(update);
     }
 
-    private void SetPlaybackState(string message, bool loading = false)
+    private void SetPlaybackState(string message, bool loading = false, bool warning = false)
     {
         StatusProgress.Visibility = loading && SystemParameters.ClientAreaAnimation ? Visibility.Visible : Visibility.Collapsed;
         if (message == PlayState.Text) return;
+        StatusDot.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, warning || IsCapture ? "Alert" : "Accent");
+        PlayState.SetResourceReference(ForegroundProperty, warning ? "White" : "Accent");
         PlayState.Text = message;
         FrameworkElementAutomationPeer.FromElement(PlayState)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
@@ -196,7 +198,7 @@ public partial class MainWindow
         }
 
         if (playbackToken?.IsCancellationRequested == true) return;
-        SetPlaybackState("TV status unavailable");
+        SetPlaybackState("TV status unavailable", warning: true);
         if (IsCapture) ResetReadout();
         Transfer.Text = IsCapture ? "Capture is still active" :
             hasProgress ? $"Last reported at {FormatTime(lastPosition)}" : "Playback not confirmed";
@@ -249,7 +251,7 @@ public partial class MainWindow
         if (waiting)
             SetPlaybackState("Waiting for TV…", loading: true);
         else if (update.IsStalled)
-            SetPlaybackState("Playback stalled");
+            SetPlaybackState("Playback stalled", warning: true);
         else if (confirmed)
         {
             SetPaused(status.State == PlaybackState.Paused);
@@ -258,7 +260,7 @@ public partial class MainWindow
         else if (status.State == PlaybackState.Unknown)
             ShowPlaybackWarning(PlaybackController.NoStatus);
         else if (status.State == PlaybackState.Playing && status.Position == null)
-            SetPlaybackState("Playback unconfirmed");
+            SetPlaybackState("Playback unconfirmed", warning: true);
         else
             SetPlaybackState(hasProgress ? "Buffering…" : "Loading video…", loading: true);
 
@@ -289,8 +291,9 @@ public partial class MainWindow
 
     private void SetPaused(bool value)
     {
+        if (paused == value) return;
         paused = value;
-        PauseIcon.Text = value ? "\uE768" : "\uE769";
+        PauseIcon.SetResourceReference(System.Windows.Shapes.Path.DataProperty, value ? "PlayOutline" : "PauseOutline");
     }
 
     private void StopClicked(object sender, RoutedEventArgs e)

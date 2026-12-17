@@ -4,55 +4,61 @@
         Width="466" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False"
         Background="Transparent" AllowsTransparency="True" Foreground="{StaticResource White}"
         FontFamily="{StaticResource UI}" FontSize="14" WindowStartupLocation="CenterOwner"
-        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True">
+        TextOptions.TextFormattingMode="Display" UseLayoutRounding="True" KeyboardNavigation.TabNavigation="Cycle">
     <Grid>
-        <Border Background="#1B1B1B" Margin="12" CornerRadius="8">
+        <Border Background="{StaticResource Paper}" Margin="12" CornerRadius="10">
             <Border.Effect>
-                <DropShadowEffect BlurRadius="24" Opacity=".65" ShadowDepth="4" Direction="270"/>
+                <DropShadowEffect BlurRadius="16" Opacity=".55" ShadowDepth="4" Direction="270"/>
             </Border.Effect>
         </Border>
-        <Border Margin="12" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Panel}" CornerRadius="8">
+        <Border Margin="12" BorderBrush="{StaticResource Line}" BorderThickness="1" Background="{StaticResource Panel}" CornerRadius="10">
             <StackPanel>
-                <StackPanel Margin="24,22,24,24">
-                    <TextBlock x:Name="Heading" Style="{StaticResource Heading}" Margin="0,0,0,12"/>
+                <StackPanel Margin="24,16,24,16">
+                    <TextBlock x:Name="Heading" Style="{StaticResource Heading}" Margin="0,0,0,8" MouseLeftButtonDown="Move"/>
                     <ScrollViewer x:Name="Details" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <ScrollViewer.Resources>
                             <Style TargetType="ScrollBar" BasedOn="{StaticResource RailScroll}"/>
                         </ScrollViewer.Resources>
-                        <TextBlock x:Name="Detail" TextWrapping="Wrap" LineHeight="20" Foreground="{StaticResource Muted}"/>
+                        <TextBlock x:Name="Detail" TextWrapping="Wrap" LineHeight="20" LineStackingStrategy="BlockLineHeight"
+                                   Foreground="{StaticResource Muted}"/>
                     </ScrollViewer>
-                    <Border x:Name="InputBox" CornerRadius="4" Background="{StaticResource Paper}"
-                            Margin="0,18,0,0" Padding="10,8">
+                    <Border x:Name="InputBox" CornerRadius="6" Background="{StaticResource Paper}" Margin="0,12,0,0" Height="38">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Setter Property="BorderBrush" Value="#8A8A8A"/>
-                                <Setter Property="BorderThickness" Value="0,0,0,1"/>
+                                <Setter Property="BorderBrush" Value="{StaticResource Rail}"/>
+                                <Setter Property="BorderThickness" Value="1"/>
+                                <Setter Property="Padding" Value="11,0"/>
                                 <Style.Triggers>
                                     <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                                        <Setter Property="BorderBrush" Value="{StaticResource Accent}"/>
-                                        <Setter Property="BorderThickness" Value="0,0,0,2"/>
+                                        <Setter Property="BorderBrush" Value="{StaticResource Focus}"/>
+                                        <Setter Property="BorderThickness" Value="2"/>
+                                        <Setter Property="Padding" Value="10,0"/>
                                     </Trigger>
                                 </Style.Triggers>
                             </Style>
                         </Border.Style>
                         <TextBox x:Name="Input" BorderThickness="0" Background="Transparent" Foreground="{StaticResource White}"
-                                 CaretBrush="{StaticResource Accent}" SelectionBrush="{StaticResource Accent}" SelectionOpacity=".4"
-                                 AutomationProperties.LabeledBy="{Binding ElementName=Heading}" MaxLength="16384">
+                                 VerticalContentAlignment="Center" CaretBrush="{StaticResource Focus}"
+                                 SelectionBrush="{StaticResource Selected}" SelectionOpacity="1" SelectionTextBrush="{StaticResource White}"
+                                 Typography.NumeralAlignment="Tabular" MaxLength="16384"
+                                 AutomationProperties.LabeledBy="{Binding ElementName=Heading}"
+                                 AutomationProperties.HelpText="{Binding Text, ElementName=Detail}">
                             <TextBox.Template>
                                 <ControlTemplate TargetType="TextBox">
                                     <ScrollViewer x:Name="PART_ContentHost" Background="Transparent" Focusable="False"
+                                                  VerticalContentAlignment="Center"
                                                   HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
                                 </ControlTemplate>
                             </TextBox.Template>
                         </TextBox>
                     </Border>
                 </StackPanel>
-                <Border Background="{StaticResource Paper}" BorderThickness="0,1,0,0" BorderBrush="#10000000"
-                        CornerRadius="0,0,8,8" Padding="24">
+                <Border Background="{StaticResource Paper}" BorderThickness="0,1,0,0" BorderBrush="{StaticResource Line}"
+                        CornerRadius="0,0,9,9" Padding="24,16">
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Button x:Name="Confirm" IsDefault="True" Click="Accept" Style="{StaticResource Primary}"/>
-                        <Button x:Name="Cancel" Grid.Column="1" IsCancel="True" Content="Cancel" Margin="8,0,0,0" Width="192"/>
+                        <Button x:Name="Cancel" Grid.Column="1" IsCancel="True" Content="Cancel" Margin="8,0,0,0" Width="184"/>
                     </Grid>
                 </Border>
             </StackPanel>

@@ -8,6 +8,34 @@
         TextOptions.TextFormattingMode="Display" UseLayoutRounding="True"
         AllowDrop="True" PreviewDragOver="OnDragOver" DragLeave="OnDragLeave" PreviewDrop="OnDrop"
         PreviewKeyDown="OnKey" Closing="OnClosing">
+    <Window.Resources>
+        <!-- The line symbols use the same grid at 100% and high DPI. -->
+        <Geometry x:Key="MaximizeOutline">M1,1 H13 V13 H1 Z</Geometry>
+        <Geometry x:Key="RestoreOutline">M1,4 H10 V13 H1 Z M4,4 V1 H13 V10 H10</Geometry>
+        <Geometry x:Key="LinkOutline">M8,5 L11,2 A4.25,4.25 0 0 1 17,8 L14,11 M11,13 L8,16 A4.25,4.25 0 0 1 2,10 L5,7 M6,12 L13,5</Geometry>
+        <Geometry x:Key="DirectOutline">M9,1 H16 L11,8 H17 L5,20 L8,11 H3 Z</Geometry>
+        <Geometry x:Key="WirelessOutline">M1,7 Q10,-1 19,7 M4,10 Q10,5 16,10 M7,13 Q10,11 13,13 M10,16 V17</Geometry>
+        <Geometry x:Key="CompactOutline">M1,7 H7 V1 M19,7 H13 V1 M1,13 H7 V19 M19,13 H13 V19</Geometry>
+        <Geometry x:Key="CompatibleOutline">M3,3 H17 Q19,3 19,5 V15 Q19,17 17,17 H3 Q1,17 1,15 V5 Q1,3 3,3 Z M6,10 L9,13 14,7</Geometry>
+        <Geometry x:Key="PauseOutline">M3,1 H5 Q7,1 7,3 V17 Q7,19 5,19 H3 Q1,19 1,17 V3 Q1,1 3,1 Z M15,1 H17 Q19,1 19,3 V17 Q19,19 17,19 H15 Q13,19 13,17 V3 Q13,1 15,1 Z</Geometry>
+        <Geometry x:Key="PlayOutline">M4,2 Q4,0 6,1 L19,9 Q21,10 19,11 L6,19 Q4,20 4,18 Z</Geometry>
+        <GeometryGroup x:Key="SearchDots">
+            <EllipseGeometry Center="8,1.5" RadiusX="1.5" RadiusY="1.5"/>
+            <EllipseGeometry Center="12.6,3.4" RadiusX="1.35" RadiusY="1.35"/>
+            <EllipseGeometry Center="14.5,8" RadiusX="1.2" RadiusY="1.2"/>
+            <EllipseGeometry Center="12.6,12.6" RadiusX="1.1" RadiusY="1.1"/>
+            <EllipseGeometry Center="8,14.5" RadiusX="1" RadiusY="1"/>
+            <EllipseGeometry Center="3.4,12.6" RadiusX=".9" RadiusY=".9"/>
+            <EllipseGeometry Center="1.5,8" RadiusX=".8" RadiusY=".8"/>
+            <EllipseGeometry Center="3.4,3.4" RadiusX=".75" RadiusY=".75"/>
+        </GeometryGroup>
+        <Style x:Key="CaptionIcon" TargetType="Path" BasedOn="{StaticResource SourceIcon}">
+            <Setter Property="Width" Value="14"/>
+            <Setter Property="Height" Value="14"/>
+            <Setter Property="Stretch" Value="Uniform"/>
+            <Setter Property="Margin" Value="0"/>
+        </Style>
+    </Window.Resources>
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0"/>
     </WindowChrome.WindowChrome>
@@ -18,27 +46,29 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
+        <!-- Leave the middle of the caption clear for the receiver's Sound button. -->
         <Grid Panel.ZIndex="1">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="20,0">
                 <StackPanel x:Name="CaptionBrand" Visibility="Collapsed" Orientation="Horizontal">
-                    <Image Width="23" Height="23" Margin="-3,0,9,0" Source="/Vesper;component/Vesper.ico" RenderOptions.BitmapScalingMode="HighQuality"/>
+                    <Path Fill="{StaticResource Accent}" Width="20" Height="21" Margin="0,0,10,0" Stretch="Uniform"
+                          Data="M0,0 C6,1 12,5 13,9 L19,8 15,11 C13,16 8,19 2,21 Q8,17 9,13 L4,12 0,13 6,10 9,10 Q8,6 0,0 Z"/>
                     <Path Data="{StaticResource Wordmark}" Height="19" Width="60" Stretch="Uniform" Fill="{StaticResource White}"
                           AutomationProperties.Name="Vesper"/>
                 </StackPanel>
                 <StackPanel x:Name="Sharing" Visibility="Collapsed" Orientation="Horizontal" Margin="18,0,0,0">
-                    <Ellipse Fill="#FF716A" Width="8" Height="8" Margin="0,1,7,0"/>
+                    <Ellipse Fill="{StaticResource Alert}" Width="8" Height="8" Margin="0,1,7,0"/>
                     <TextBlock x:Name="SharingText" FontSize="12" VerticalAlignment="Center" AutomationProperties.LiveSetting="Assertive"/>
                 </StackPanel>
             </StackPanel>
             <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" WindowChrome.IsHitTestVisibleInChrome="True">
                 <Button Style="{StaticResource Caption}" Click="Minimize" ToolTip="Minimize" AutomationProperties.Name="Minimize">
-                    <TextBlock Text="&#xE921;" Style="{StaticResource Icon}" FontSize="10"/>
+                    <Path Data="M1,7 H13" Style="{StaticResource SourceIcon}" Margin="0"/>
                 </Button>
                 <Button Style="{StaticResource Caption}" Click="Maximize" ToolTip="Maximize or restore" AutomationProperties.Name="Maximize or restore">
-                    <TextBlock x:Name="WindowGlyph" Text="&#xE922;" Style="{StaticResource Icon}" FontSize="10"/>
+                    <Path x:Name="WindowGlyph" Data="{StaticResource MaximizeOutline}" Style="{StaticResource CaptionIcon}"/>
                 </Button>
                 <Button Style="{StaticResource CloseCaption}" Click="Exit" ToolTip="Close" AutomationProperties.Name="Close">
-                    <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="10"/>
+                    <Path Data="{StaticResource CloseOutline}" Style="{StaticResource CaptionIcon}"/>
                 </Button>
             </StackPanel>
         </Grid>
@@ -55,7 +85,7 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="Auto"/>
                 </Grid.RowDefinitions>
-                <Grid x:Name="Picture" ClipToBounds="True" Background="#070B15">
+                <Grid x:Name="Picture" ClipToBounds="True" Background="{StaticResource Paper}" Margin="0,38,0,0">
                     <!-- Keep the sun in frame on taller displays. A movie still always
                          fits in its entirety and never hosts controls or lettering. -->
                     <Grid x:Name="Cover" SizeChanged="FrameCover">
@@ -73,44 +103,38 @@
                             </Style>
                         </Grid.Style>
                         <Path x:Name="Masthead" Data="{StaticResource Wordmark}" Width="169" Height="55" Stretch="Uniform"
-                              HorizontalAlignment="Left" VerticalAlignment="Top" Margin="26,24,0,0"
-                              Fill="#FFF4DE" AutomationProperties.Name="Vesper"/>
+                              HorizontalAlignment="Left" VerticalAlignment="Top" Margin="24,20,0,0"
+                              Fill="{StaticResource White}" AutomationProperties.Name="Vesper"/>
                     </Grid>
                     <Image x:Name="VideoFrame" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
                 </Grid>
-                <StackPanel Grid.Row="1" x:Name="TitleSizer" Margin="24,19,24,20">
-                    <TextBlock x:Name="VideoTitle" Text="Drop a video here" Style="{StaticResource Heading}"
-                               TextTrimming="CharacterEllipsis"/>
-                    <TextBlock x:Name="VideoDetail" Foreground="{StaticResource Muted}" FontSize="13" Visibility="Collapsed"
-                               TextTrimming="CharacterEllipsis" Margin="0,5,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
-                    <TextBlock x:Name="ShareStage" TextWrapping="Wrap" Visibility="Collapsed" FontSize="13"
-                               Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
+                <StackPanel Grid.Row="1" x:Name="TitleSizer" Margin="24,16,24,20">
+                    <DockPanel>
+                        <Border x:Name="CaptureBadge" BorderBrush="{StaticResource Line}" BorderThickness="0,0,1,0"
+                                Padding="0,0,16,0" Margin="0,2,16,0" Visibility="Collapsed">
+                            <Path x:Name="CaptureSymbol" Style="{StaticResource LineIcon}" Width="28" Height="24" Stretch="Uniform"/>
+                        </Border>
+                        <StackPanel>
+                            <DockPanel>
+                                <Path x:Name="LinkSymbol" Style="{StaticResource LineIcon}" Data="{StaticResource LinkOutline}"
+                                      Width="22" Height="22" Stretch="Uniform" Margin="0,2,10,0" Visibility="Collapsed"/>
+                                <TextBlock x:Name="VideoTitle" Text="Drop a video here" Style="{StaticResource Heading}"
+                                           TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                            <TextBlock x:Name="VideoDetail" Foreground="{StaticResource Muted}" FontSize="13" Visibility="Collapsed"
+                                       TextTrimming="CharacterEllipsis" Margin="0,5,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <TextBlock x:Name="ShareStage" TextWrapping="Wrap" Visibility="Collapsed" FontSize="13"
+                                       Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
+                        </StackPanel>
+                    </DockPanel>
                     <Grid x:Name="SourceActions" Margin="0,16,0,0">
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="1.02*" MaxWidth="132"/><ColumnDefinition Width="8"/>
-                            <ColumnDefinition MaxWidth="128"/><ColumnDefinition Width="8"/>
-                            <ColumnDefinition Width="1.14*" MaxWidth="146"/>
+                            <ColumnDefinition Width="1.02*" MaxWidth="176"/><ColumnDefinition Width="8"/>
+                            <ColumnDefinition MaxWidth="176"/><ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="1.14*" MaxWidth="196"/>
                         </Grid.ColumnDefinitions>
-                        <Button x:Name="OpenButton" Click="Browse" Padding="3,0" ToolTip="Choose a video (Ctrl+O)"
+                        <Button x:Name="OpenButton" Style="{StaticResource Ivory}" Click="Browse" Padding="3,0" ToolTip="Choose a video (Ctrl+O)"
                                 AutomationProperties.Name="{Binding Text, ElementName=OpenText}">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding Tag, ElementName=VideoFrame}" Value="{x:Null}">
-                                            <Setter Property="Background" Value="{StaticResource White}"/>
-                                            <Setter Property="Foreground" Value="{StaticResource Paper}"/>
-                                            <Setter Property="FontWeight" Value="SemiBold"/>
-                                        </DataTrigger>
-                                        <MultiDataTrigger>
-                                            <MultiDataTrigger.Conditions>
-                                                <Condition Binding="{Binding Tag, ElementName=VideoFrame}" Value="{x:Null}"/>
-                                                <Condition Binding="{Binding IsKeyboardFocused, RelativeSource={RelativeSource Self}}" Value="True"/>
-                                            </MultiDataTrigger.Conditions>
-                                            <Setter Property="Background" Value="{StaticResource Accent}"/>
-                                        </MultiDataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="M1,6 V3 Q1,1 3,1 H7 L10,4 H15 Q17,4 17,6 M1,6 H17 V13 Q17,15 15,15 H3 Q1,15 1,13 Z"
                                       Style="{StaticResource SourceIcon}"/>
@@ -120,7 +144,7 @@
                         <Button Grid.Column="2" Click="Link" Padding="3,0" ToolTip="Paste a web link (Ctrl+V)"
                                 AutomationProperties.Name="Paste link">
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="M8,5 L11,2 A4.25,4.25 0 0 1 17,8 L14,11 M11,13 L8,16 A4.25,4.25 0 0 1 2,10 L5,7 M6,12 L13,5"
+                                <Path Data="{StaticResource LinkOutline}"
                                       Style="{StaticResource SourceIcon}"/>
                                 <TextBlock Text="Paste link"/>
                             </StackPanel>
@@ -128,7 +152,7 @@
                         <Button Grid.Column="4" Click="ChooseScreen" x:Name="ScreenButton" Padding="3,0"
                                 ToolTip="Choose a display or an app window (Ctrl+S)" AutomationProperties.Name="Choose a screen or app window">
                             <StackPanel Orientation="Horizontal">
-                                <Path Data="M3,1 H15 Q17,1 17,3 V11 Q17,13 15,13 H3 Q1,13 1,11 V3 Q1,1 3,1 Z M9,13 V16 M5,16 H13"
+                                <Path Data="{StaticResource ScreenOutline}" Width="19" Height="17" Stretch="Uniform"
                                       Style="{StaticResource SourceIcon}"/>
                                 <TextBlock Text="Screen or app"/>
                             </StackPanel>
@@ -136,36 +160,46 @@
                     </Grid>
                 </StackPanel>
                 <Border Grid.RowSpan="3" x:Name="DropOutline" Margin="4" BorderBrush="Transparent" BorderThickness="2"
-                        CornerRadius="4" IsHitTestVisible="False"/>
+                        CornerRadius="6" IsHitTestVisible="False"/>
 
-                <Grid Grid.Row="2" x:Name="TimelinePanel" Margin="22,0,22,20" Visibility="Collapsed">
+                <Grid Grid.Row="2" x:Name="TimelinePanel" Margin="24,0,24,20" Visibility="Collapsed">
                     <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <Slider x:Name="Timeline" Margin="0,0,0,2" IsMoveToPointEnabled="True" AutomationProperties.Name="Seek"
+                    <Slider x:Name="Timeline" Margin="0,0,0,2" FocusVisualStyle="{x:Null}" IsMoveToPointEnabled="True" AutomationProperties.Name="Seek"
                             PreviewMouseLeftButtonDown="SeekStart" PreviewMouseLeftButtonUp="SeekEnd" ValueChanged="SeekPreview"
                             PreviewKeyDown="SeekKey" IsEnabled="False">
                         <Slider.Template>
                             <ControlTemplate TargetType="Slider">
-                                <Track x:Name="PART_Track" Height="24">
-                                    <Track.DecreaseRepeatButton>
-                                        <RepeatButton Command="Slider.DecreaseLarge">
-                                            <RepeatButton.Template><ControlTemplate><Grid Background="Transparent"><Border Background="{StaticResource Accent}" CornerRadius="2" Height="4"/></Grid></ControlTemplate></RepeatButton.Template>
-                                        </RepeatButton>
-                                    </Track.DecreaseRepeatButton>
-                                    <Track.Thumb>
-                                        <Thumb x:Name="PositionHandle" Width="14">
-                                            <Thumb.Template><ControlTemplate><Grid Background="Transparent"><Ellipse Fill="{StaticResource Accent}" Height="14"/></Grid></ControlTemplate></Thumb.Template>
-                                        </Thumb>
-                                    </Track.Thumb>
-                                    <Track.IncreaseRepeatButton>
-                                        <RepeatButton Command="Slider.IncreaseLarge">
-                                            <RepeatButton.Template><ControlTemplate><Grid Background="Transparent"><Border Background="#445473" CornerRadius="2" Height="4"/></Grid></ControlTemplate></RepeatButton.Template>
-                                        </RepeatButton>
-                                    </Track.IncreaseRepeatButton>
-                                </Track>
+                                <Grid>
+                                    <Border x:Name="SeekFocus" CornerRadius="6" BorderThickness="2"/>
+                                    <Track x:Name="PART_Track" Height="28" Margin="4,0">
+                                        <Track.DecreaseRepeatButton>
+                                            <RepeatButton x:Name="Played" Command="Slider.DecreaseLarge" Background="{StaticResource Accent}"
+                                                          Style="{StaticResource SliderRail}"/>
+                                        </Track.DecreaseRepeatButton>
+                                        <Track.Thumb>
+                                            <Thumb x:Name="PositionHandle" Width="16" Cursor="Hand">
+                                                <Thumb.Template>
+                                                    <ControlTemplate TargetType="Thumb">
+                                                        <Grid Background="Transparent">
+                                                            <Ellipse Fill="{StaticResource Accent}" Height="16"/>
+                                                        </Grid>
+                                                    </ControlTemplate>
+                                                </Thumb.Template>
+                                            </Thumb>
+                                        </Track.Thumb>
+                                        <Track.IncreaseRepeatButton>
+                                            <RepeatButton x:Name="Remaining" Command="Slider.IncreaseLarge" Background="{StaticResource Rail}"
+                                                          Style="{StaticResource SliderRail}"/>
+                                        </Track.IncreaseRepeatButton>
+                                    </Track>
+                                </Grid>
                                 <ControlTemplate.Triggers>
+                                    <Trigger Property="IsKeyboardFocused" Value="True">
+                                        <Setter TargetName="SeekFocus" Property="BorderBrush" Value="{StaticResource Focus}"/>
+                                    </Trigger>
                                     <Trigger Property="IsEnabled" Value="False">
-                                        <Setter Property="Opacity" Value=".64"/>
-                                        <Setter TargetName="PositionHandle" Property="Opacity" Value="0"/>
+                                        <Setter TargetName="Played" Property="Background" Value="{StaticResource Rail}"/>
+                                        <Setter TargetName="Remaining" Property="Background" Value="{StaticResource Line}"/>
                                         <Setter TargetName="PositionHandle" Property="Width" Value="0"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
@@ -179,10 +213,10 @@
                 </Grid>
             </Grid>
 
-            <Border Grid.Column="1" Background="{StaticResource Panel}"/>
+            <Border Grid.Column="1" Margin="0,38,0,0" Background="{StaticResource Panel}"/>
             <Button x:Name="SoundButton" Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Left"
-                    WindowChrome.IsHitTestVisibleInChrome="True" Margin="11,5,0,0" Style="{StaticResource Quiet}"
-                    Height="31" Click="ToggleSound" AutomationProperties.Name="Sound controls"
+                    WindowChrome.IsHitTestVisibleInChrome="True" Margin="10,3,0,0" Style="{StaticResource Quiet}"
+                    Height="32" Click="ToggleSound" AutomationProperties.Name="Sound controls"
                     AutomationProperties.AcceleratorKey="Ctrl+M" ToolTip="Sound controls (Ctrl+M)" Visibility="Collapsed">
                 <StackPanel Orientation="Horizontal">
                     <Path Data="M1,6 H4 L9,2 V16 L4,12 H1 Z M12,6 Q15,9 12,12 M15,3 Q21,9 15,15"
@@ -200,30 +234,40 @@
                         <RowDefinition/>
                         <RowDefinition Height="50"/>
                     </Grid.RowDefinitions>
-                    <TextBlock Text="Cast to" VerticalAlignment="Center" Style="{StaticResource Heading}" Margin="21,0"/>
+                    <TextBlock Text="Cast to" VerticalAlignment="Center" Style="{StaticResource Heading}" Margin="20,0"/>
                     <Button x:Name="ScanButton" Click="Rescan" Style="{StaticResource Quiet}" HorizontalAlignment="Right" Margin="0,0,10,0"
                             AutomationProperties.Name="Rescan" ToolTip="Search for TVs">
                         <StackPanel Orientation="Horizontal">
-                            <TextBlock Text="&#xE72C;" FontSize="15" RenderTransformOrigin=".5,.5">
-                                <TextBlock.RenderTransform><RotateTransform/></TextBlock.RenderTransform>
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock" BasedOn="{StaticResource Icon}">
+                            <Path Width="16" Height="16" RenderTransformOrigin=".5,.5">
+                                <Path.RenderTransform><RotateTransform/></Path.RenderTransform>
+                                <Path.Style>
+                                    <Style TargetType="Path" BasedOn="{StaticResource LineIcon}">
+                                        <Setter Property="Data" Value="{StaticResource RefreshOutline}"/>
                                         <Style.Triggers>
                                             <Trigger Property="IsEnabled" Value="False">
-                                                <Trigger.EnterActions>
+                                                <Setter Property="Data" Value="{StaticResource SearchDots}"/>
+                                                <Setter Property="Stroke" Value="{x:Null}"/>
+                                                <Setter Property="Fill" Value="{StaticResource Accent}"/>
+                                            </Trigger>
+                                            <MultiDataTrigger>
+                                                <MultiDataTrigger.Conditions>
+                                                    <Condition Binding="{Binding IsEnabled, RelativeSource={RelativeSource Self}}" Value="False"/>
+                                                    <Condition Binding="{Binding Source={x:Static SystemParameters.ClientAreaAnimation}}" Value="True"/>
+                                                </MultiDataTrigger.Conditions>
+                                                <MultiDataTrigger.EnterActions>
                                                     <BeginStoryboard x:Name="ScanMotion">
                                                         <Storyboard>
                                                             <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(RotateTransform.Angle)"
                                                                              From="0" To="360" Duration="0:0:1.2" RepeatBehavior="Forever"/>
                                                         </Storyboard>
                                                     </BeginStoryboard>
-                                                </Trigger.EnterActions>
-                                                <Trigger.ExitActions><RemoveStoryboard BeginStoryboardName="ScanMotion"/></Trigger.ExitActions>
-                                            </Trigger>
+                                                </MultiDataTrigger.EnterActions>
+                                                <MultiDataTrigger.ExitActions><RemoveStoryboard BeginStoryboardName="ScanMotion"/></MultiDataTrigger.ExitActions>
+                                            </MultiDataTrigger>
                                         </Style.Triggers>
                                     </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                                </Path.Style>
+                            </Path>
                             <TextBlock x:Name="ScanText" Text="Rescan" Margin="8,0,0,0" FontSize="13">
                                 <TextBlock.Style>
                                     <Style TargetType="TextBlock">
@@ -236,7 +280,7 @@
                         </StackPanel>
                     </Button>
                     <ListBox Grid.Row="1" x:Name="Devices" AutomationProperties.Name="TVs" Foreground="{StaticResource White}"
-                             BorderThickness="0" Margin="12,0" Padding="0" Background="Transparent"
+                             BorderThickness="0" Margin="16,0" Padding="0" Background="Transparent"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.CanContentScroll="False"
                              ItemContainerStyle="{StaticResource DeviceItem}" SelectionChanged="DeviceChanged">
                         <ListBox.Resources>
@@ -248,122 +292,132 @@
                         <TextBlock x:Name="EmptyDetail" Text="Searching your local network." Foreground="{StaticResource Muted}"
                                    FontSize="13" TextAlignment="Center" TextWrapping="Wrap" LineHeight="19" Margin="0,7,0,0" MaxWidth="220"/>
                     </StackPanel>
-                    <Grid Grid.Row="2" Margin="10,0,10,6">
+                    <Grid Grid.Row="2" Margin="10,0,10,8">
                         <Button x:Name="ManualButton" Click="Manual" Style="{StaticResource Quiet}" HorizontalAlignment="Left">
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="&#xE710;" Style="{StaticResource Icon}" FontSize="13" Margin="0,0,8,0"/>
+                                <Path Data="M1,8 H15 M8,1 V15" Style="{StaticResource SourceIcon}"/>
                                 <TextBlock Text="Add by IP" FontSize="13"/>
                             </StackPanel>
                         </Button>
                         <Button Style="{StaticResource Quiet}" Click="ShowHelp" HorizontalAlignment="Right" ToolTip="Setup and shortcuts (F1)">
-                            <TextBlock Text="Setup help" Foreground="{StaticResource Muted}" FontSize="13"/>
+                            <TextBlock Text="Setup help" FontSize="13"/>
                         </Button>
                     </Grid>
                 </Grid>
 
-                <StackPanel x:Name="NowPlaying" Visibility="Collapsed" Margin="20,20,20,0">
+                <StackPanel x:Name="NowPlaying" Visibility="Collapsed" Margin="20,24,20,0">
                     <StackPanel Orientation="Horizontal">
-                        <Ellipse Fill="{StaticResource Accent}" Width="7" Height="7" Margin="1,1,9,0"/>
-                        <TextBlock x:Name="PlayState" Foreground="{StaticResource Accent}" TextWrapping="Wrap" MaxWidth="220"
+                        <Ellipse x:Name="StatusDot" Fill="{StaticResource Accent}" Width="8" Height="8" Margin="0,0,8,0"/>
+                        <TextBlock x:Name="PlayState" Foreground="{StaticResource Accent}" TextWrapping="Wrap" MaxWidth="232"
                                    AutomationProperties.LiveSetting="Polite" Visibility="Collapsed"/>
                     </StackPanel>
                     <TextBlock x:Name="PlayingOn" Style="{StaticResource Heading}" TextTrimming="CharacterEllipsis"
-                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,10,0,3"/>
+                               ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" Margin="0,12,0,4"/>
                     <TextBlock x:Name="Transfer" Foreground="{StaticResource Muted}" FontSize="13"/>
                     <TextBlock x:Name="TargetRate" Foreground="{StaticResource Muted}" FontSize="13" Margin="0,3,0,0"
                                Visibility="Collapsed" ToolTip="Target video bitrate for NVIDIA HEVC. The actual bitrate varies."/>
+                    <Border x:Name="StatusProgress" Visibility="Collapsed" CornerRadius="2" Margin="0,12,0,0" Height="4"
+                            Background="{StaticResource Line}" ClipToBounds="True" IsHitTestVisible="False">
+                        <Border Background="{StaticResource Accent}" CornerRadius="2" Width="84" HorizontalAlignment="Left">
+                            <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Style.Triggers>
+                                        <Trigger Property="IsVisible" Value="True">
+                                            <Trigger.EnterActions>
+                                                <BeginStoryboard x:Name="WaitingAnimation">
+                                                    <Storyboard>
+                                                        <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
+                                                                         From="-84" To="340" Duration="0:0:1.75" RepeatBehavior="Forever"/>
+                                                    </Storyboard>
+                                                </BeginStoryboard>
+                                            </Trigger.EnterActions>
+                                            <Trigger.ExitActions><RemoveStoryboard BeginStoryboardName="WaitingAnimation"/></Trigger.ExitActions>
+                                        </Trigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                        </Border>
+                    </Border>
                 </StackPanel>
 
-                <Border x:Name="StatusProgress" Visibility="Collapsed" VerticalAlignment="Top" Height="2" ClipToBounds="True"
-                        Background="#17FF996D" IsHitTestVisible="False">
-                    <Border Background="{StaticResource Accent}" Width="84" HorizontalAlignment="Left">
-                        <Border.RenderTransform><TranslateTransform/></Border.RenderTransform>
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <Trigger Property="IsVisible" Value="True">
-                                        <Trigger.EnterActions>
-                                            <BeginStoryboard x:Name="WaitingAnimation">
-                                                <Storyboard>
-                                                    <DoubleAnimation Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)"
-                                                                     From="-84" To="340" Duration="0:0:1.75" RepeatBehavior="Forever"/>
-                                                </Storyboard>
-                                            </BeginStoryboard>
-                                        </Trigger.EnterActions>
-                                        <Trigger.ExitActions><RemoveStoryboard BeginStoryboardName="WaitingAnimation"/></Trigger.ExitActions>
-                                    </Trigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                    </Border>
-                </Border>
-
-                <Border Grid.Row="1" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Visibility="{Binding Visibility, ElementName=Play}">
-                    <StackPanel Margin="18,12,18,20">
+                <Border Grid.Row="1" Margin="20,0" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Visibility="{Binding Visibility, ElementName=Play}">
+                    <StackPanel Margin="0,8,0,20">
                         <StackPanel x:Name="Options">
-                            <Button x:Name="ModeButton" Style="{StaticResource Quiet}" Height="50" Padding="2,0" HorizontalContentAlignment="Stretch" Click="ToggleMode"
+                            <Button x:Name="ModeButton" Style="{StaticResource Quiet}" Height="48" Padding="2,0" HorizontalContentAlignment="Stretch" Click="ToggleMode"
                                     AutomationProperties.Name="{Binding Text, ElementName=ModeTitle, StringFormat='Playback mode, {0}'}"
                                     ToolTip="Choose how to send this video">
                                 <Grid>
                                     <Grid.ColumnDefinitions><ColumnDefinition Width="28"/><ColumnDefinition/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
-                                    <TextBlock x:Name="ModeIcon" Text="&#xE945;" Style="{StaticResource Icon}" FontSize="17"/>
+                                    <Path x:Name="ModeIcon" Data="{StaticResource DirectOutline}" Style="{StaticResource LineIcon}"/>
+                                    <Path x:Name="QualityIcon" Data="{StaticResource PlayOutline}" Width="15" Height="16" Stretch="Uniform"
+                                          HorizontalAlignment="Left" VerticalAlignment="Center" Fill="{StaticResource Accent}" Visibility="Collapsed"/>
                                     <Path x:Name="AdaptiveIcon" Visibility="Collapsed" VerticalAlignment="Center"
                                           Stroke="{StaticResource Accent}" StrokeThickness="2" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
                                           Data="M2,15 V10 M6,15 V5 M10,15 V8 M14,15 V2"/>
-                                    <StackPanel Grid.Column="1">
-                                        <TextBlock x:Name="ModeTitle" Text="Direct play" FontSize="14"/>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="ModeTitle" Text="Direct play" FontSize="15"/>
                                         <TextBlock x:Name="ModeDetail" Text="Original quality, no conversion" Foreground="{StaticResource Muted}"
-                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"/>
+                                                   FontSize="12" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Polite"
+                                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                                     </StackPanel>
-                                    <TextBlock Grid.Column="2" x:Name="ModeArrow" Text="&#xE70E;" Style="{StaticResource Icon}" FontSize="12"
-                                               Foreground="{StaticResource Muted}" HorizontalAlignment="Right"/>
+                                    <Path Grid.Column="2" x:Name="ModeArrow" Data="M1,1 L7,7 L13,1" Style="{StaticResource LineIcon}"
+                                          HorizontalAlignment="Right"/>
                                 </Grid>
                             </Button>
                             <Popup x:Name="ModePicker" PlacementTarget="{Binding ElementName=ModeButton}" Placement="Top"
                                    AllowsTransparency="True" StaysOpen="False" Opened="ModeOpened" PreviewKeyDown="ModeKey">
-                                <Border Background="{StaticResource Raised}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="7" Padding="4"
-                                        Width="{Binding ActualWidth, ElementName=ModeButton}" MinWidth="258"
-                                        TextElement.Foreground="{StaticResource White}">
-                                    <StackPanel x:Name="ModeOptions" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
-                                        <StackPanel.Resources>
-                                            <Style TargetType="Button" BasedOn="{StaticResource Quiet}">
-                                                <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                                                <Setter Property="Height" Value="50"/>
-                                                <Setter Property="Padding" Value="10,0"/>
-                                                <Setter Property="ContentTemplate">
-                                                    <Setter.Value>
-                                                        <DataTemplate>
-                                                            <Grid>
-                                                                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
-                                                                <StackPanel>
-                                                                    <TextBlock Text="{Binding}" FontWeight="SemiBold"/>
-                                                                    <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Muted}"
-                                                                               Text="{Binding (AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=Button}}"/>
-                                                                </StackPanel>
-                                                                <TextBlock x:Name="Selected" Grid.Column="1" Visibility="Collapsed"
-                                                                           Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14" Foreground="{StaticResource Accent}"/>
-                                                            </Grid>
-                                                            <DataTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding (AutomationProperties.ItemStatus), RelativeSource={RelativeSource AncestorType=Button}}" Value="Selected">
-                                                                    <Setter TargetName="Selected" Property="Visibility" Value="Visible"/>
-                                                                </DataTrigger>
-                                                            </DataTemplate.Triggers>
-                                                        </DataTemplate>
-                                                    </Setter.Value>
-                                                </Setter>
-                                            </Style>
-                                        </StackPanel.Resources>
-                                        <Button x:Name="DirectOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Direct}"/>
-                                        <Button x:Name="AdaptiveOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Adaptive4K}" Content="Adaptive 4K"
-                                                AutomationProperties.HelpText="NVIDIA HEVC · compressed · DLNA"
-                                                ToolTip="NVIDIA HEVC adjusts the bitrate to your network. Resolution follows the source up to 4K, without upscaling. Compression can reduce detail. DLNA only. Seeking is unavailable."/>
-                                        <Button x:Name="LowBandwidthOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.LowBandwidth}" Content="Weak Wi-Fi"
-                                                AutomationProperties.HelpText="Starts early · up to 480p · no seeking"/>
-                                        <Button x:Name="CompactOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Compact}" Content="Smaller MP4"
-                                                AutomationProperties.HelpText="Converts first · up to 480p · seekable"/>
-                                        <Button x:Name="CompatibleOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Compatible}" Content="Compatible MP4"
-                                                AutomationProperties.HelpText="Converts first · up to 1080p, stereo"/>
-                                    </StackPanel>
+                                <Border Background="{StaticResource Panel}" BorderBrush="{StaticResource Line}" BorderThickness="1" CornerRadius="10" Padding="8"
+                                        Width="{Binding ActualWidth, ElementName=ModeButton}" MinWidth="256"
+                                        TextElement.Foreground="{StaticResource White}" TextElement.FontFamily="{StaticResource UI}" TextElement.FontSize="14">
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Top" Text="Playback mode" FontSize="18" FontWeight="SemiBold" Margin="8,4,8,8"/>
+                                        <StackPanel x:Name="ModeOptions" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Cycle">
+                                            <StackPanel.Resources>
+                                                <Style TargetType="Button" BasedOn="{StaticResource Quiet}">
+                                                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                                                    <Setter Property="Height" Value="54"/>
+                                                    <Setter Property="Padding" Value="8,0"/>
+                                                    <Setter Property="ContentTemplate">
+                                                        <Setter.Value>
+                                                            <DataTemplate>
+                                                                <Grid>
+                                                                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="18"/></Grid.ColumnDefinitions>
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding}" FontWeight="SemiBold"/>
+                                                                        <TextBlock Margin="0,2,0,0" FontSize="12" Foreground="{StaticResource Muted}"
+                                                                                   Text="{Binding (AutomationProperties.HelpText), RelativeSource={RelativeSource AncestorType=Button}}"/>
+                                                                    </StackPanel>
+                                                                    <Path x:Name="Selected" Grid.Column="1" Visibility="Collapsed" Style="{StaticResource LineIcon}"
+                                                                          Data="{StaticResource CheckOutline}" Stroke="{StaticResource Accent}"/>
+                                                                </Grid>
+                                                                <DataTemplate.Triggers>
+                                                                    <DataTrigger Binding="{Binding (AutomationProperties.ItemStatus), RelativeSource={RelativeSource AncestorType=Button}}" Value="Selected">
+                                                                        <Setter TargetName="Selected" Property="Visibility" Value="Visible"/>
+                                                                    </DataTrigger>
+                                                                </DataTemplate.Triggers>
+                                                            </DataTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Style.Triggers>
+                                                        <Trigger Property="AutomationProperties.ItemStatus" Value="Selected">
+                                                            <Setter Property="Background" Value="{StaticResource Selected}"/>
+                                                        </Trigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Resources>
+                                            <Button x:Name="DirectOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Direct}"/>
+                                            <Button x:Name="AdaptiveOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Adaptive4K}" Content="Adaptive 4K"
+                                                    AutomationProperties.HelpText="NVIDIA HEVC · compressed · DLNA"
+                                                    ToolTip="NVIDIA HEVC adjusts the bitrate to your network. Resolution follows the source up to 4K, without upscaling. Compression can reduce detail. DLNA only. Seeking is unavailable."/>
+                                            <Button x:Name="LowBandwidthOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.LowBandwidth}" Content="Weak Wi-Fi"
+                                                    AutomationProperties.HelpText="Starts early · up to 480p · no seeking"/>
+                                            <Button x:Name="CompactOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Compact}" Content="Smaller MP4"
+                                                    AutomationProperties.HelpText="Converts first · up to 480p · seekable"/>
+                                            <Button x:Name="CompatibleOption" Click="PickMode" Tag="{x:Static player:PlaybackMode.Compatible}" Content="Compatible MP4"
+                                                    AutomationProperties.HelpText="Converts first · up to 1080p, stereo"/>
+                                        </StackPanel>
+                                    </DockPanel>
                                 </Border>
                             </Popup>
                         </StackPanel>
@@ -390,7 +444,7 @@
                                 </StackPanel>
                             </Button>
                             <Button Grid.Column="1" x:Name="PlayFromStart" Content="Start over" Height="38" Margin="8,0,0,0"
-                                    Padding="12,0" Visibility="Collapsed" IsEnabled="{Binding IsEnabled, ElementName=Play}"
+                                    Padding="8,0" Visibility="Collapsed" IsEnabled="{Binding IsEnabled, ElementName=Play}"
                                     Click="PlayClicked" AutomationProperties.Name="Play from start" ToolTip="Play from the beginning"/>
                         </Grid>
                     </StackPanel>
@@ -401,10 +455,10 @@
                           ToolTip="Average frames encoded per second on this PC and recent video data sent to the TV.">
                         <Grid.Style>
                             <Style TargetType="Grid">
-                                <Setter Property="Margin" Value="21,43,21,0"/>
+                                <Setter Property="Margin" Value="20,44,20,0"/>
                                 <Style.Triggers>
                                     <DataTrigger Binding="{Binding Visibility, ElementName=SoundPanel}" Value="Visible">
-                                        <Setter Property="Margin" Value="21,205,21,68"/>
+                                        <Setter Property="Margin" Value="20,216,20,76"/>
                                     </DataTrigger>
                                     <MultiDataTrigger>
                                         <MultiDataTrigger.Conditions>
@@ -422,43 +476,45 @@
                         <StackPanel>
                             <TextBlock x:Name="EncodeLabel" Text="Encoding" Foreground="{StaticResource Muted}" FontSize="13"/>
                             <TextBlock x:Name="EncodeRate" AutomationProperties.LabeledBy="{Binding ElementName=EncodeLabel}"
-                                       FontSize="20" FontWeight="SemiBold" Margin="0,3,0,0" Text="—"/>
+                                       FontFamily="{StaticResource Display}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0" Text="—"/>
                         </StackPanel>
-                        <StackPanel Grid.Column="1">
+                        <Border Grid.Column="1" Width="1" Background="{StaticResource Line}" HorizontalAlignment="Left" Margin="0,3"/>
+                        <StackPanel Grid.Column="1" Margin="16,0,0,0">
                             <TextBlock x:Name="SendLabel" Text="Sending" Foreground="{StaticResource Muted}" FontSize="13"/>
                             <TextBlock x:Name="SendRate" AutomationProperties.LabeledBy="{Binding ElementName=SendLabel}"
-                                       FontSize="20" FontWeight="SemiBold" Margin="0,3,0,0" Text="—"/>
+                                       FontFamily="{StaticResource Display}" FontSize="20" FontWeight="SemiBold" Margin="0,4,0,0" Text="—"/>
                         </StackPanel>
-                        <Canvas x:Name="History" Grid.Row="1" Grid.ColumnSpan="2" Height="33" Margin="0,13,0,0"
+                        <Canvas x:Name="History" Grid.Row="1" Grid.ColumnSpan="2" Height="32" Margin="0,12,0,0"
                                 ClipToBounds="True" SizeChanged="ResizeHistory">
-                            <Polyline x:Name="SendTrace" StrokeThickness="1.5" Stroke="{StaticResource Accent}" StrokeLineJoin="Round"
+                            <Polyline x:Name="SendTrace" StrokeThickness="2" Stroke="{StaticResource Accent}" StrokeLineJoin="Round"
                                       StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
                         </Canvas>
                     </Grid>
                     <StackPanel x:Name="Transport" HorizontalAlignment="Center" VerticalAlignment="Center" Orientation="Horizontal">
-                        <Button x:Name="SkipBack" Style="{StaticResource Quiet}" Width="48" Height="48" Click="Back" ToolTip="Back 10 seconds" AutomationProperties.Name="Back 10 seconds">
+                        <Button x:Name="SkipBack" Style="{StaticResource Quiet}" Width="48" Height="48" Padding="0" Click="Back" ToolTip="Back 10 seconds" AutomationProperties.Name="Back 10 seconds">
                             <Grid Width="24" Height="26">
-                                <Path Stroke="{StaticResource White}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                <Path Style="{StaticResource SourceIcon}" StrokeThickness="2" Margin="0" VerticalAlignment="Top"
                                       Data="M2,2 V8 H8 M2,8 Q13,-5 22,9"/>
                                 <TextBlock Text="10" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Bottom" HorizontalAlignment="Center"/>
                             </Grid>
                         </Button>
                         <Button x:Name="Pause" Style="{StaticResource TransportButton}" Margin="14,0" Click="PauseClicked"
                                 ToolTip="Pause or resume (Space)" AutomationProperties.Name="Pause or resume">
-                            <TextBlock x:Name="PauseIcon" Text="&#xE769;" Style="{StaticResource Icon}" FontSize="22"/>
+                            <Path x:Name="PauseIcon" Data="{StaticResource PauseOutline}" Style="{StaticResource SourceIcon}"
+                                  Margin="0" StrokeThickness="2" Width="20" Height="20"/>
                         </Button>
-                        <Button x:Name="SkipForward" Style="{StaticResource Quiet}" Width="48" Height="48" Click="Forward" ToolTip="Forward 10 seconds" AutomationProperties.Name="Forward 10 seconds">
+                        <Button x:Name="SkipForward" Style="{StaticResource Quiet}" Width="48" Height="48" Padding="0" Click="Forward" ToolTip="Forward 10 seconds" AutomationProperties.Name="Forward 10 seconds">
                             <Grid Width="24" Height="26">
-                                <Path Stroke="{StaticResource White}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                <Path Style="{StaticResource SourceIcon}" StrokeThickness="2" Margin="0" VerticalAlignment="Top"
                                       Data="M22,2 V8 H16 M22,8 Q11,-5 2,9"/>
                                 <TextBlock Text="10" FontWeight="SemiBold" FontSize="13" VerticalAlignment="Bottom" HorizontalAlignment="Center"/>
                             </Grid>
                         </Button>
                     </StackPanel>
-                    <Button x:Name="Stop" VerticalAlignment="Bottom" Margin="18" Click="StopClicked" Height="38" ToolTip="End playback (Esc)"
+                    <Button x:Name="Stop" VerticalAlignment="Bottom" Margin="20" Click="StopClicked" Height="38" ToolTip="End playback (Esc)"
                             AutomationProperties.Name="{Binding Text, ElementName=StopText}">
                         <StackPanel Orientation="Horizontal">
-                            <Border Width="10" Height="10" CornerRadius="1" Background="{StaticResource White}" Margin="0,0,10,0"/>
+                            <Border Width="11" Height="11" CornerRadius="1" Background="{Binding Foreground, ElementName=Stop}" Margin="0,0,8,0"/>
                             <TextBlock x:Name="StopText" Text="Stop"/>
                         </StackPanel>
                     </Button>
@@ -468,30 +524,30 @@
             <!-- In-window flyout. Stop remains reachable and a click outside
                  goes straight to its intended control. -->
             <Border x:Name="SoundPanel" Grid.Column="1" Margin="12,38,12,0" VerticalAlignment="Top"
-                    Visibility="Collapsed" CornerRadius="8" BorderThickness="1" BorderBrush="#42516D"
-                    Background="{StaticResource Raised}" Padding="14,6,14,8"
+                    Visibility="Collapsed" CornerRadius="10" BorderThickness="1" BorderBrush="{StaticResource Line}"
+                    Background="{StaticResource Raised}" Padding="16,8,16,12"
                     KeyboardNavigation.TabNavigation="Cycle" AutomationProperties.Name="Sound controls">
                 <Border.Effect>
-                    <DropShadowEffect BlurRadius="15" ShadowDepth="4" Direction="270" Opacity=".45"/>
+                    <DropShadowEffect BlurRadius="15" ShadowDepth="4" Direction="270" Opacity=".32"/>
                 </Border.Effect>
                 <StackPanel>
                     <DockPanel>
                         <Button x:Name="SoundClose" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Width="32" Padding="0"
                                 ToolTip="Close sound controls (Esc)" AutomationProperties.Name="Close sound controls"
                                 Click="ToggleSound" Margin="8,0,-6,0">
-                            <TextBlock Text="&#xE8BB;" Style="{StaticResource Icon}" FontSize="11"/>
+                            <Path Data="{StaticResource CloseOutline}" Style="{StaticResource SourceIcon}" Margin="0"/>
                         </Button>
-                        <TextBlock x:Name="SoundDevice" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="15"
+                        <TextBlock x:Name="SoundDevice" VerticalAlignment="Center" FontWeight="SemiBold" FontSize="18" FontFamily="{StaticResource Display}"
                                    TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
                     </DockPanel>
                     <StackPanel x:Name="TvRegion">
                       <StackPanel x:Name="TvControls" Visibility="Collapsed">
                         <DockPanel Margin="0,3,0,0">
-                            <Button x:Name="Mute" DockPanel.Dock="Right" Height="29" Padding="10,0" FontSize="13"
+                            <Button x:Name="Mute" DockPanel.Dock="Right" Height="32" Padding="12,0" FontSize="13"
                                     Click="ToggleTvMute" Content="Mute"/>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock x:Name="TvSoundLabel" Text="TV volume"/>
-                                <TextBlock x:Name="VolumeNumber" Margin="9,0,0,0" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
+                                <TextBlock x:Name="VolumeNumber" Margin="8,0,0,0" FontWeight="SemiBold" Foreground="{StaticResource Accent}"/>
                             </StackPanel>
                         </DockPanel>
                         <Grid x:Name="VolumeControls">
@@ -523,18 +579,23 @@
                             <Button x:Name="RaiseBoost" Grid.Column="2" Style="{StaticResource SoundStep}" Click="StepBoost" Content="+"
                                     AutomationProperties.Name="Increase stream boost" ToolTip="Increase boost by 1 dB"/>
                         </Grid>
-                        <TextBlock Text="Only affects the sound you share." FontSize="12" Foreground="{StaticResource Muted}" Margin="0,1,0,0"/>
+                        <TextBlock Text="Only affects the sound you share." FontSize="13" Foreground="{StaticResource Muted}" Margin="0,1,0,0"/>
                     </StackPanel>
                 </StackPanel>
             </Border>
         </Grid>
 
-        <Grid Grid.Row="2" x:Name="Notice" Background="#36252A" Visibility="Collapsed">
-            <TextBlock Text="&#xE7BA;" Margin="16,0" Style="{StaticResource Icon}" Foreground="{StaticResource Accent}"/>
-            <TextBlock x:Name="NoticeText" TextWrapping="Wrap" FontSize="13" Margin="44,10,46,10" VerticalAlignment="Center" MaxHeight="51"/>
-            <Button HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Dismiss" Margin="0,3,6,3" AutomationProperties.Name="Dismiss message">
-                <TextBlock Style="{StaticResource Icon}" Text="&#xE8BB;" FontSize="12"/>
-            </Button>
-        </Grid>
+        <Border Grid.Row="2" x:Name="Notice" Margin="12,0,12,8" Background="{StaticResource Panel}"
+                BorderThickness="1" CornerRadius="6" BorderBrush="{StaticResource Alert}" Visibility="Collapsed">
+            <Grid>
+                <Path Margin="12,0" Data="M11,2 L21,20 H1 Z M11,8 V13 M11,16 V16.3" Style="{StaticResource LineIcon}"
+                      Stroke="{StaticResource Alert}" StrokeThickness="1.75" HorizontalAlignment="Left"/>
+                <TextBlock x:Name="NoticeText" TextWrapping="Wrap" FontSize="13" Margin="44,10,46,10" VerticalAlignment="Center"
+                           MaxHeight="54" TextTrimming="CharacterEllipsis" AutomationProperties.LiveSetting="Assertive"/>
+                <Button HorizontalAlignment="Right" Style="{StaticResource Quiet}" Click="Dismiss" Margin="0,2,4,2" AutomationProperties.Name="Dismiss message">
+                    <Path Data="{StaticResource CloseOutline}" Style="{StaticResource SourceIcon}" Margin="0"/>
+                </Button>
+            </Grid>
+        </Border>
     </Grid>
 </Window>

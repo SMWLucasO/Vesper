@@ -57,7 +57,7 @@ public partial class MainWindow : Window
         {
             var maximized = WindowState == WindowState.Maximized;
             Surface.Margin = new Thickness(maximized ? 8 : 0);
-            WindowGlyph.Text = maximized ? "\uE923" : "\uE922";
+            WindowGlyph.Data = (Geometry)FindResource(maximized ? "RestoreOutline" : "MaximizeOutline");
         };
         MaxHeight = SystemParameters.WorkArea.Height;
     }
@@ -170,10 +170,13 @@ public partial class MainWindow : Window
         info = null;
         VideoTitle.Text = next.Title;
         VideoFrame.Source = null;
-        VideoFrame.Tag = true;
+        OpenButton.ClearValue(StyleProperty);
         Masthead.Visibility = Visibility.Collapsed;
-        Picture.Margin = new Thickness(0, 38, 0, 0);
         CaptionBrand.Visibility = VideoDetail.Visibility = Visibility.Visible;
+        LinkSymbol.Visibility = next.Link == null ? Visibility.Collapsed : Visibility.Visible;
+        CaptureBadge.Visibility = IsCapture ? Visibility.Visible : Visibility.Collapsed;
+        if (next.Capture is { } target)
+            CaptureSymbol.Data = (Geometry)FindResource(target.Kind == CaptureKind.Window ? "WindowOutline" : "ScreenOutline");
         VideoTitle.ToolTip = next.FilePath ?? next.Title;
         OpenText.Text = IsCapture ? "Open file" : "Change file";
         ShareStage.Visibility = ShareDetails.Visibility = IsCapture ? Visibility.Visible : Visibility.Collapsed;
@@ -301,11 +304,13 @@ public partial class MainWindow : Window
         bool web = video?.Link != null;
         bool youtube = video?.IsYouTubePage == true;
         bool adaptive = mode == PlaybackMode.Adaptive4K;
+        bool highestQuality = youtube && mode == PlaybackMode.Direct;
         LowBandwidthOption.Visibility = CompactOption.Visibility = CompatibleOption.Visibility =
             web ? Visibility.Collapsed : Visibility.Visible;
         AdaptiveOption.Visibility = CanChooseMode ? Visibility.Visible : Visibility.Collapsed;
         AdaptiveIcon.Visibility = adaptive ? Visibility.Visible : Visibility.Collapsed;
-        ModeIcon.Visibility = adaptive ? Visibility.Collapsed : Visibility.Visible;
+        QualityIcon.Visibility = highestQuality ? Visibility.Visible : Visibility.Collapsed;
+        ModeIcon.Visibility = adaptive || highestQuality ? Visibility.Collapsed : Visibility.Visible;
         DirectOption.Content = youtube ? "Highest quality" : "Direct play";
         AutomationProperties.SetHelpText(DirectOption, youtube ? "Downloads a temporary copy first" : "Original quality, no conversion");
         if (IsCapture)
@@ -317,7 +322,7 @@ public partial class MainWindow : Window
             ModePicker.IsOpen = false;
             ModeTitle.Text = video!.IsPage ? "Web video" : "Direct link";
             ModeDetail.Text = video.IsPage ? "Downloads a temporary copy first" : "The TV opens the video link";
-            ModeIcon.Text = "\uE71B";
+            ModeIcon.Data = (Geometry)FindResource("LinkOutline");
         }
         else
         {
@@ -326,15 +331,15 @@ public partial class MainWindow : Window
                 AutomationProperties.SetItemStatus(option, option == selected ? "Selected" : "");
             ModeTitle.Text = (string)selected.Content;
             ModeDetail.Text = AutomationProperties.GetHelpText(selected);
-            ModeIcon.Text = mode switch
+            ModeIcon.Data = (Geometry)FindResource(mode switch
             {
-                PlaybackMode.LowBandwidth => "\uE701",
-                PlaybackMode.Compact => "\uE8B2",
-                PlaybackMode.Compatible => "\uE895",
-                _ when youtube => "\uE71B",
-                _ => "\uE945"
-            };
+                PlaybackMode.LowBandwidth => "WirelessOutline",
+                PlaybackMode.Compact => "CompactOutline",
+                PlaybackMode.Compatible => "CompatibleOutline",
+                _ => "DirectOutline"
+            });
         }
+        ModeDetail.Visibility = mode == PlaybackMode.Direct && CanChooseMode ? Visibility.Collapsed : Visibility.Visible;
         ModeButton.Focusable = ModeButton.IsTabStop = CanChooseMode;
         ModeArrow.Visibility = CanChooseMode ? Visibility.Visible : Visibility.Collapsed;
         Options.IsHitTestVisible = CanChooseMode;
@@ -410,7 +415,7 @@ public partial class MainWindow : Window
             if (e.Key == Key.G && video?.FilePath != null)
             {
                 e.Handled = true;
-                var input = new Prompt(this, "Start at a time",
+                var input = new Prompt(this, "Start at",
                     "Enter minutes and seconds or hours, minutes and seconds. Use 0:00 to start over.",
                     "Set time", FormatTime(resumePosition ?? TimeSpan.Zero)).Ask();
                 if (input != null) SetStartTime(input);
@@ -442,6 +447,7 @@ public partial class MainWindow : Window
     {
         NoticeText.ToolTip = NoticeText.Text = message;
         Notice.Visibility = Visibility.Visible;
+        FrameworkElementAutomationPeer.FromElement(NoticeText)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
     }
     private void ClearNotice() => Notice.Visibility = Visibility.Collapsed;
     private void Dismiss(object sender, RoutedEventArgs e) => ClearNotice();

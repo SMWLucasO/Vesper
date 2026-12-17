@@ -19,6 +19,7 @@ internal static class Program
         var app = new App { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         app.InitializeComponent();
         if (args is ["--verify", var path]) return CheckPlayer(path);
+        DesignChecks.Palette();
         var output = Directory.CreateDirectory(args.FirstOrDefault() ?? "artifacts/ui");
         var window = new MainWindow([]);
         int width = args.Length > 1 ? int.Parse(args[1]) : (int)window.Width;
@@ -43,6 +44,12 @@ internal static class Program
             encoder.Save(file);
         }
 
+        // Show the native searching state without invoking network discovery.
+        window.ScanText.Text = "Scanning…";
+        window.ScanButton.IsEnabled = window.ManualButton.IsEnabled = false;
+        Render("scanning");
+        window.ScanButton.IsEnabled = window.ManualButton.IsEnabled = true;
+        window.ScanText.Text = "Rescan";
         window.EmptyTitle.Text = "No TVs found";
         window.EmptyDetail.Text = "Enable Content Sharing on your TV, then select Rescan.";
         Render("empty");
@@ -54,16 +61,33 @@ internal static class Program
         {
             page.IsChecked = true;
             SaveImage((UIElement)guide.Content, (int)guide.Width, (int)guide.Height, "help-" + page.Name);
+            DesignChecks.Tab(page);
         }
-        var prompt = new Prompt(null, "Add a receiver", "Enter the local IPv4 address shown in your TV or Chromecast network settings.", "Find TV", "192.168.1.25");
-        var dialog = (UIElement)prompt.Content;
-        dialog.Measure(new Size(prompt.Width, double.PositiveInfinity));
-        SaveImage(dialog, (int)prompt.Width, (int)Math.Ceiling(dialog.DesiredSize.Height), "prompt");
+        void PromptPreview(string name, string title, string detail, string action, string input)
+        {
+            var prompt = new Prompt(null, title, detail, action, input);
+            var dialog = (UIElement)prompt.Content;
+            dialog.Measure(new Size(prompt.Width, double.PositiveInfinity));
+            SaveImage(dialog, (int)prompt.Width, (int)Math.Ceiling(dialog.DesiredSize.Height), name);
+            if (prompt.Input.Text != input || prompt.InputBox.ActualHeight is < 36 or > 40 ||
+                !prompt.Confirm.IsDefault || !prompt.Cancel.IsCancel)
+                throw new InvalidOperationException($"Unexpected field or keyboard actions in {name}.");
+        }
+        PromptPreview("prompt", "Add a receiver", "Enter the local IPv4 address shown in your TV or Chromecast network settings.",
+            "Find TV", "192.168.1.25");
+        PromptPreview("prompt-link", "Paste a video link",
+            "The TV opens direct video URLs. For supported web pages, yt-dlp saves one public video temporarily on this PC before playback. Use links you trust and have permission to play.",
+            "Use link", "https://example.org/film.mp4");
+        PromptPreview("prompt-time", "Start at a time",
+            "Enter minutes and seconds or hours, minutes and seconds. Use 0:00 to start over.", "Set time", "1:02:13");
         window.Empty.Visibility = Visibility.Collapsed;
         window.Devices.Items.Add(new Receiver("Hisense 50A72NQ", IPAddress.Parse("192.168.1.34"), ReceiverKind.Dlna, new Uri("http://192.168.1.34")));
         window.Devices.Items.Add(new Receiver("Living Room", IPAddress.Parse("192.168.1.18"), ReceiverKind.Cast, new Uri("cast://192.168.1.18:8009")));
         window.Devices.SelectedIndex = 0;
+        SaveImage(window.Surface, 694, 414, "ready-compact");
+        DesignChecks.Ready(window);
         Render("ready");
+        DesignChecks.Ready(window);
         Video Sample()
         {
             // Only metadata is needed by these disconnected UI checks.
@@ -76,15 +100,12 @@ internal static class Program
         var local = Sample();
         window.SelectVideo(local);
         window.VideoTitle.Text = "Midnight in Iceland.mkv";
-        if (window.FindName("VideoFrame") is Image frame)
-        {
-            frame.Tag = true;
-            if (args.Length > 3) frame.Source = new BitmapImage(new Uri(Path.GetFullPath(args[3])));
-        }
-        window.OpenText.Text = "Change file";
+        if (args.Length > 3) window.VideoFrame.Source = new BitmapImage(new Uri(Path.GetFullPath(args[3])));
         window.VideoDetail.Text = "MKV   ·   2160p   ·   1:52:15   ·   34.2 GB   ·   40.6 Mbps";
-        window.Play.IsEnabled = true;
         Render("selected");
+        if (!window.Play.IsEnabled || window.OpenText.Text != "Change file" ||
+            window.Masthead.Visibility == Visibility.Visible || window.CaptionBrand.Visibility != Visibility.Visible)
+            throw new InvalidOperationException("The selected video did not switch to the compact caption and play action.");
         window.PlayingOn.Text = "Hisense 50A72NQ";
         var movie = new PlaybackStatus(PlaybackState.Playing, TimeSpan.FromSeconds(2810), TimeSpan.FromSeconds(6735));
 
@@ -93,6 +114,9 @@ internal static class Program
         if (window.OwnsShortcut(editor) || !window.OwnsShortcut(window.Play))
             throw new InvalidOperationException("Window shortcuts must not intercept text editing.");
         window.Surface.Children.Remove(editor);
+        window.SetStartTime("1:99");
+        Render("warning");
+        DesignChecks.DismissWarning(window);
         window.SetStartTime("1:02:13");
         if (window.PlayLabel.Text != "Resume from 1:02:13") throw new InvalidOperationException("Invalid time entry.");
         window.SetStartTime("0:00");
@@ -101,6 +125,7 @@ internal static class Program
         {
             if (window.PlayState.Text != expected || !window.Pause.IsEnabled || !window.Stop.IsEnabled)
                 throw new InvalidOperationException($"Expected {expected} with controls, got {window.PlayState.Text}.");
+            DesignChecks.Playback(window, expected);
         }
 
         window.BeginPlayback(restart: true);
@@ -115,12 +140,15 @@ internal static class Program
         if (window.Transfer.Text != "No video data sent yet") throw new InvalidOperationException("Metadata read counted as video.");
         window.ShowPlaybackStatus(new(movie with { Position = TimeSpan.Zero }, 1024, false));
         CheckStatus("Loading video…");
+        Render("loading");
         window.ShowPlaybackStatus(new(movie with { Position = null }, 1024, false));
         CheckStatus("Playback unconfirmed");
+        Render("unconfirmed");
         window.ShowPlaybackStatus(new(movie, 2048, false));
         CheckStatus("Playing on TV");
         window.ShowPlaybackStatus(new(movie with { State = PlaybackState.Buffering }, 2048, false));
         CheckStatus("Buffering…");
+        Render("buffering");
         window.ShowPlaybackStatus(new(movie with { State = PlaybackState.Buffering }, 2048, false) { IsStalled = true });
         CheckStatus("Playback stalled");
         Render("stalled");
@@ -130,6 +158,10 @@ internal static class Program
             throw new InvalidOperationException("Missing reports must keep the clock and avoid duplicate warnings.");
         Render("no-status");
         window.ShowPlaybackStatus(new(movie, 4096, false));
+        CheckStatus("Playing on TV");
+        window.ShowPlaybackWarning("The TV did not respond to the seek command. Check the connection and try again.");
+        Render("status-error");
+        DesignChecks.DismissWarning(window);
         CheckStatus("Playing on TV");
         window.FinishPlayback(completed: true);
 
@@ -168,6 +200,12 @@ internal static class Program
                              !window.NoSeek.Text.Contains("Adaptive 4K")))
                 throw new InvalidOperationException("Incorrect adaptive bitrate display.");
             if (render != null) Render(render);
+            if (render == "playing")
+            {
+                if (window.Pause.ActualHeight is < 52 or > 56 || window.Pause.ActualWidth != window.Pause.ActualHeight)
+                    throw new InvalidOperationException("The central playback key is not circular or is too small.");
+                DesignChecks.SliderPosition(window.Timeline, 6735);
+            }
             if (adaptive)
             {
                 window.ShowPlaybackStatus(update with { VideoKbps = 850 });
@@ -177,9 +215,11 @@ internal static class Program
                 if (window.TargetRate.Visibility != Visibility.Collapsed)
                     throw new InvalidOperationException("A stale bitrate remained visible.");
             }
+            var playingIcon = window.PauseIcon.Data;
             window.ShowPlaybackStatus(update with { Status = movie with { State = PlaybackState.Paused } });
-            if (window.PlayState.Text != "Paused" || window.Timeline.IsEnabled != seekable)
+            if (window.PlayState.Text != "Paused" || window.Timeline.IsEnabled != seekable || window.PauseIcon.Data == playingIcon)
                 throw new InvalidOperationException($"Incorrect paused state for {window.ModeTitle.Text}.");
+            if (render == "playing") Render("paused");
             window.FinishPlayback(completed: true);
         }
 
@@ -256,6 +296,7 @@ internal static class Program
         window.SelectVideo(Video.FromLink("https://example.com/movie.mp4"));
         if (window.ModeButton.IsTabStop || window.AdaptiveOption.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Direct web links should not offer Adaptive 4K.");
+        Render("direct-link");
         window.BeginPlayback(restart: false);
         window.ShowPlaybackStatus(atSaved);
         window.FinishPlayback(completed: false);
@@ -296,6 +337,7 @@ internal static class Program
         window.SelectVideo(Video.FromLink("https://example.com/watch?v=test"));
         if (window.ModeTitle.Text != "Web video" || window.ModeButton.IsTabStop || !window.NoticeText.Text.Contains("YouTube"))
             throw new InvalidOperationException("Unsupported web sources need a clear fallback.");
+        Render("web-warning");
         window.SelectVideo(local);
         window.SetStartTime("10:00");
         SelectMode(window.AdaptiveOption, "Adaptive 4K");
