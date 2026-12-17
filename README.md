@@ -22,7 +22,7 @@
 
 **[Download the latest Windows installer](https://github.com/SMWLucasO/Vesper/releases/latest)** and run the `.exe` under **Assets**. Open **Vesper** from Start. Setup installs for your account and includes .NET, FFmpeg, FFprobe, yt-dlp and Node.js. You can install offline.
 
-Requires Windows 11 or Windows 10 version 2004 or later on x64. The installer is unsigned. Each release includes a [SHA-256 checksum](docs/Release.md#verify-a-download).
+Requires Windows 11 or Windows 10 version 2004 or later on x64. The v1 installer is unsigned. See the [Code signing policy](docs/Code-signing.md). Each release includes a [SHA-256 checksum](docs/Release.md#verify-a-download).
 
 1. **Connect the TV and PC** to the same trusted home network. On Hisense VIDAA, enable **Content Sharing** under **Settings → Connection → Mobile Device Connection**. Menu names vary by model.
 2. **Drop a movie into Vesper.** Select your TV under **Cast to** and leave **Direct play** selected. If you see both your Hisense and a Chromecast, try the Hisense DLNA entry first.
@@ -96,3 +96,7 @@ To try the controls offline, open `docs/design/index.html` in your local copy an
 - [Hisense field notes](docs/Hisense-streaming.md) cover Wi-Fi performance, playback status and latency measurements.
 
 <sub>The screenshots show the Windows app with sample devices and a fictional movie. [Artwork credits and prompts](docs/images/Artwork.md) · [Vesper icon and opening illustration](docs/Vesper-artwork.md)</sub>
+
+## License and privacy
+
+Vesper is available under the [MIT License](LICENSE). [Bundled tools](docs/Release.md#bundled-software) keep their own licenses. Read the [privacy policy](docs/Privacy.md) for what leaves your PC when you cast.

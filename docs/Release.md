@@ -8,7 +8,9 @@ For an update, stop any active stream, close Vesper and run the newer installer.
 
 ## Verify a download
 
-The installer is unsigned. Download the matching `.sha256` file from the same release. In PowerShell, from the download directory, substitute the name of the version you downloaded.
+The v1 installer is unsigned. For releases marked as signed, open the installer's **Properties → Digital Signatures**, select **SignPath Foundation** and choose **Details**. Windows must confirm the signature is valid. See the [Code signing policy](Code-signing.md).
+
+Download the matching `.sha256` file from the same release. In PowerShell, from the download directory, substitute the name of the version you downloaded.
 
 ```powershell
 $file = 'Vesper-v1-windows-x64-setup.exe'

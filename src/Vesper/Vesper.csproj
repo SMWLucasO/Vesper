@@ -12,6 +12,8 @@
     <UseWPF>true</UseWPF>
     <ApplicationIcon>Vesper.ico</ApplicationIcon>
     <Product>Vesper</Product>
+    <Copyright>Copyright (c) 2026 Lucas Ouwens</Copyright>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <AssemblyTitle>Vesper</AssemblyTitle>
     <Description>Share a film, window or display with a TV on your network.</Description>
   </PropertyGroup>
