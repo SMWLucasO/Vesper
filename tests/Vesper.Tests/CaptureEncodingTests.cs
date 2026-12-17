@@ -5,6 +5,7 @@ using Xunit.Abstractions;
 
 namespace Vesper.Tests;
 
+[Collection(nameof(MediaToolCollection))]
 public sealed class CaptureEncodingTests(ITestOutputHelper log)
 {
     private sealed class ScreenEncoderFactAttribute : FactAttribute

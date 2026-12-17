@@ -5,6 +5,7 @@ using Vesper.Server;
 
 namespace Vesper.Tests;
 
+[Collection(nameof(MediaToolCollection))]
 public sealed class AdaptiveEncoderTests
 {
     [Fact]

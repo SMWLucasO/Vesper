@@ -7,6 +7,12 @@ using Vesper.Player;
 
 namespace Vesper.Tests;
 
+// Keep real codecs and their asynchronous stdin/stdout pipes off competing
+// test workers. A slow runner can otherwise exhaust the probe timeout.
+[CollectionDefinition(nameof(MediaToolCollection), DisableParallelization = true)]
+public sealed class MediaToolCollection;
+
+[Collection(nameof(MediaToolCollection))]
 public sealed class MediaToolTests : IDisposable
 {
     private readonly DirectoryInfo folder = Directory.CreateTempSubdirectory("Vesper-Tests-");
