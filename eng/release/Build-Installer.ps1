@@ -48,7 +48,8 @@ if ($LASTEXITCODE) { throw "Installer compilation failed with code $LASTEXITCODE
 
 $setup = Join-Path $releaseDir $release.Asset
 $hash = (Get-FileHash -LiteralPath $setup).Hash.ToLowerInvariant()
-"$hash  $($release.Asset)" | Set-Content -LiteralPath "$setup.sha256" -Encoding ascii
+# The Linux publisher must not interpret a Windows carriage return as part of the filename.
+[IO.File]::WriteAllText("$setup.sha256", "$hash  $($release.Asset)`n", [Text.Encoding]::ASCII)
 $download = "https://github.com/SMWLucasO/Vesper/releases/download/$Tag/$($release.Asset)"
 @"
 ### [Download Vesper for Windows x64]($download)

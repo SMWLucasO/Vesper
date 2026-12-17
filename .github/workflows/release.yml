@@ -50,6 +50,11 @@ jobs:
       - name: Compile the self-contained x64 installer
         run: ./eng/release/Build-Installer.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release
 
+      - name: Validate the checksum with the release client
+        shell: bash
+        working-directory: artifacts/release/output
+        run: sha256sum --check --strict -- *.sha256
+
       - name: Verify install, repair, startup and uninstall
         run: ./eng/release/Test-Installer.ps1 -Tag $env:RELEASE_TAG -Directory artifacts/release
 
