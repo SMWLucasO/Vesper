@@ -23,6 +23,12 @@ Select your Hisense's **DLNA** entry and choose **Sound** or press **Ctrl+M**. Y
 
 Press **Ctrl+S → Extend**. Both routes give you desktop space where you can drag windows or move the active app with **Win+Shift+Left/Right**. Open **Display settings** to arrange the TV relative to your physical screens.
 
+### Watch the other screen on your PC
+
+A small **Preview** window opens when Vesper starts sharing an extended desktop or finishes extending a new Windows wireless connection. It shows the screen and pointer on this PC, so you can move a window onto a TV in another room. The TV can be behind the preview. The image comes from Windows and cannot confirm the TV has displayed a frame.
+
+Drag the title bar to move it and use the edges to resize it. The preview stays on top even when you minimize Vesper. **×** or **Esc** in the preview closes just that window. To reopen it, use **Preview** next to **Stop sharing** for a Vesper stream, or **Ctrl+S → Extend → Show preview** for an existing Windows wireless connection. The preview closes if its display disconnects or changes identity.
+
 ### Windows wireless display
 
 1. Turn on Wi-Fi. On your TV, open **Screen Sharing** or its Miracast input. This can be separate from DLNA Content Sharing.
@@ -44,7 +50,7 @@ Use this route if the TV appears in Vesper but not in Windows Cast, or you want 
 1. Select **Screen or app** (**Ctrl+S**). Choose **Entire screen** to send one display, or **App window** to share a single window. Display numbers, resolution and placement help identify the right screen. Use **Refresh** after opening a new app or connecting another display.
 2. Sound starts off. **Include app audio** captures playback from that process and its children, which can include other tabs or windows. **Include PC audio** includes other apps and notifications. Neither option uses the microphone. [Windows process loopback](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/) requires Windows 11 or a compatible build.
 3. Confirm the source and check the receiver under **Cast to**. Capture starts only when you press **Start sharing**. Keep the shared window open and restored. You can put it in fullscreen after starting. If an exclusive fullscreen game minimizes when switching apps, select the entire display and then return to the game. Everything visible on that display will be shared. Protected content can appear black.
-4. Choose **Stop sharing** or press **Esc** in Vesper. The receiver can show already buffered frames for a few more seconds.
+4. While sharing an entire screen, use **Preview** beside **Stop sharing** to check it locally. A single-app share never previews the rest of the screen. Choose **Stop sharing** or press **Esc** in the main window. The receiver can show already buffered frames for a few more seconds.
 
 For the lowest delay on the Hisense, choose its **DLNA** entry. Vesper fits the picture into 1920 × 1080 at a target of **60 fps** and sends a continuous H.264 stream with 48 kHz stereo AAC. Google Cast uses a 30 fps HLS stream for compatibility. Vesper tries NVIDIA hardware encoding first and can fall back to software. The activity panel reports the encoder's average fps and local send rate. A TV can buffer additional video before displaying it. For movies saved on the PC, **Direct play** preserves the original picture and audio and allows seeking.
 

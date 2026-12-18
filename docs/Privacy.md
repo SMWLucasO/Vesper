@@ -12,6 +12,8 @@ Screen sharing sends the selected display or window. A display can include notif
 
 The [Extend tab](Playback.md#extend-your-desktop) can also open Windows Cast. Windows manages that connection independently and can duplicate your current screen and send PC audio as soon as you connect. Vesper checks the local display layout while the tab is open. Disconnect a Windows wireless display with **Win+K**.
 
+The optional desktop preview shows the selected display and pointer locally. It stays visible above other apps even when the main window is minimized. Vesper keeps the preview in memory without saving images or sending a second stream. Close it with **×** to hide it from people near your PC.
+
 ## Internet services
 
 Opening a video link can contact the site, its media hosts and redirects. They can receive the URL, including any access tokens, and the connecting device's IP address. Vesper can use yt-dlp, Node.js and FFmpeg on the PC to fetch and prepare a temporary copy. Avoid sharing private links. The site's own privacy policy applies, including [Google's privacy policy](https://policies.google.com/privacy) for YouTube.

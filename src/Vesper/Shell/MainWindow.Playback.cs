@@ -109,6 +109,7 @@ public partial class MainWindow
 
     internal void FinishPlayback(bool completed)
     {
+        EndStreamPreview();
         captureClock.Stop();
         LiveReadout.Visibility = Visibility.Collapsed;
         if (video?.IsPage == true)
@@ -165,7 +166,11 @@ public partial class MainWindow
     private void UpdateStatus(PlayerUpdate update)
     {
         if (playbackToken is not { IsCancellationRequested: false }) return;
-        if (!receivedUpdate && Devices.SelectedItem is Receiver device) preference.Remember(device.Id);
+        if (!receivedUpdate)
+        {
+            if (Devices.SelectedItem is Receiver device) preference.Remember(device.Id);
+            if (video?.Capture is { Kind: CaptureKind.ExtendedDesktop } target) ShowStreamPreview(target);
+        }
         ShowPlaybackStatus(update);
     }
 
@@ -200,6 +205,7 @@ public partial class MainWindow
         receivedUpdate = true;
         if (IsCapture)
         {
+            PreviewButton.Visibility = video?.Capture?.Kind == CaptureKind.Window ? Visibility.Collapsed : Visibility.Visible;
             // Live receivers need not report a position. A GET confirms video
             // transfer, but does not establish that a TV has displayed a frame.
             long sent = update.BytesSent ?? 0;

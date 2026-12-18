@@ -21,6 +21,7 @@ internal sealed class PlayerCheck : IReceiverProvider, IPlaybackSession
 
     public static async Task VerifyAsync(string path)
     {
+        await PreviewChecks.VerifyDisconnectAsync();
         var receiver = new PlayerCheck();
         var window = new MainWindow([receiver]);
         var settings = Path.GetTempFileName();

@@ -25,6 +25,7 @@ public partial class MainWindow : Window
         tvAudio = audio ?? new TvAudioController();
         InitializeComponent();
         tvAudio.Changed += RefreshAudio;
+        Closed += (_, _) => preview?.Close();
         PreviewMouseDown += DismissSound;
         Deactivated += (_, _) => CloseSound();
         UpdateMode();

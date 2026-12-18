@@ -31,12 +31,15 @@ public partial class CapturePicker
     private readonly DispatcherTimer refreshDesktop = new() { Interval = TimeSpan.FromSeconds(2) };
     private ExtensionStatus? desktop;
     private bool viaVesper;
+    private bool previewWhenConnected;
+    internal WirelessDisplay? WirelessPreview { get; private set; }
 
     private CaptureTarget? ExtensionSelection => viaVesper && desktop is { Device: { } device, NeedsSetup: false }
         ? CaptureTarget.Extend(device, audio: false) : null;
 
     private void ChangeRoute(object sender, RoutedEventArgs e)
     {
+        previewWhenConnected = false;
         viaVesper = !viaVesper;
         InspectDesktop(force: true);
     }
@@ -60,8 +63,11 @@ public partial class CapturePicker
                 "Open Screen Sharing on your TV. Choose it in Windows Cast, then return here to extend your desktop.",
                 "Windows may mirror your screen and play PC audio on the TV as soon as you connect.", "Open Windows Cast");
         else if (tv.Extended)
-            Describe(tv.Name, "Your desktop is extended. Drag a window to the TV or move it with Win + Shift + ← or →.",
-                "Windows manages audio. Closing Vesper keeps the display connected. Use Win + K to disconnect.", "Open Windows Cast");
+        {
+            Describe(tv.Name, "Your desktop is extended. Open a small live preview on this PC to see the other screen and your pointer.",
+                "The preview stays above other apps. Use Win + K to disconnect the TV.", "Show preview");
+            if (previewWhenConnected && IsVisible) ShowWirelessPreview(tv);
+        }
         else
             Describe(tv.Name, "Switch Windows to Extend so you can move windows to the TV and keep working on your PC.",
                 "This changes the layout of connected displays. Use Win + K to disconnect.", "Extend desktop");
@@ -82,7 +88,7 @@ public partial class CapturePicker
             Describe("Extend with Vesper", status.Attached
                     ? "Vesper will share the existing virtual screen. Keep it extended in Windows. It stays connected when sharing stops."
                     : "Start sharing to add a screen on the right of your desktop. Vesper disconnects it when you stop.",
-                "Choose the TV in Vesper. Everything on the virtual screen will be visible. PC audio starts off.", "Select extended screen");
+                "A preview opens on this PC. Everything on the virtual screen is shared. PC audio starts off.", "Select extended screen");
     }
 
     private void Describe(string title, string text, string note, string action)
@@ -103,19 +109,31 @@ public partial class CapturePicker
         if (ExtensionSelection != null) return true;
         if (viaVesper) Launch(status.MultipleVirtual || status.NeedsSetup ? DisplaySettings : DriverReleases);
         else if (status.MultipleWireless) Launch(DisplaySettings);
+        else if (status.Wireless is { Extended: true } wireless) ShowWirelessPreview(wireless);
         else if (status.Wireless is { Extended: false } tv)
         {
             try
             {
                 DesktopLayout.ExtendWireless(tv.Id);
+                previewWhenConnected = true;
                 InspectDesktop(force: true);
                 if (desktop?.Wireless?.Extended != true)
                     ExtensionNote.Text = "Waiting for Windows. If the screen stays mirrored, press Win + P and choose Extend.";
             }
             catch (IOException ex) { ExtensionNote.Text = ex.Message; }
         }
-        else Launch(CastPanel);
+        else
+        {
+            previewWhenConnected = true;
+            Launch(CastPanel);
+        }
         return false;
+    }
+
+    private void ShowWirelessPreview(WirelessDisplay tv)
+    {
+        WirelessPreview = tv;
+        DialogResult = true;
     }
 
     private void OpenDisplaySettings(object sender, RoutedEventArgs e) => Launch(DisplaySettings);

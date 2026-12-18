@@ -5,7 +5,7 @@ public sealed record WirelessDisplay(string Id, string Name, bool Extended);
 /// <summary>One desktop snapshot. Reading it never connects to a receiver or changes the desktop.</summary>
 public sealed class DesktopLayout
 {
-    internal sealed record Output(string Device, string Id, string Name, bool Wireless, int X, int Y, int Width, int Height)
+    public sealed record Output(string Device, string Id, string Name, bool Wireless, int X, int Y, int Width, int Height)
     {
         public bool Primary => X == 0 && Y == 0;
     }
@@ -34,6 +34,24 @@ public sealed class DesktopLayout
     // Cloned paths may use different GDI device names. Compare desktop positions too.
     private bool IsIndependent(Output source) =>
         Outputs.Count(o => o.Device == source.Device || (o.X == source.X && o.Y == source.Y)) == 1;
+
+    // Bind a preview to the original display path. Coordinates alone can be
+    // reused by another monitor after a disconnect or a layout change.
+    public Output? PreviewFor(WirelessDisplay tv) =>
+        Wireless is { Extended: true } connected && connected.Id == tv.Id
+            ? Outputs.Single(o => o.Wireless) : null;
+
+    public Output? PreviewFor(CaptureTarget selection)
+    {
+        if (selection.Kind == CaptureKind.ExtendedDesktop)
+            return selection.VirtualDevice == VirtualDevice && !VirtualNeedsSetup ? VirtualPath : null;
+        if (selection.Kind != CaptureKind.Monitor || selection.Handle == 0) return null;
+        return Outputs.FirstOrDefault(o => IsIndependent(o) &&
+            WindowsDisplays.MatchesMonitor(selection.Handle, o.Device, allowPrimary: true));
+    }
+
+    public bool CanPreview(Output source) =>
+        Outputs.Contains(source) && IsIndependent(source) && source.Width > 0 && source.Height > 0;
 
     internal Output? VirtualOutput(string expected)
     {

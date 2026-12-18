@@ -92,6 +92,7 @@ public partial class CapturePicker : Window
             return;
         }
 
+        previewWhenConnected = false;
         bool window = Windows.IsChecked == true;
         var items = list(window ? CaptureKind.Window : CaptureKind.Monitor);
         Confirm.IsEnabled = false;

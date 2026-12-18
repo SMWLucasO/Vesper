@@ -76,7 +76,7 @@
                             <TextBlock Style="{StaticResource Topic}" Text="Choose sound before you start"/>
                             <TextBlock Style="{StaticResource Instructions}" Text="Audio starts off. Display audio includes all PC sound. App audio includes the app’s other windows. Choose Sound to boost shared audio before or during a session."/>
                             <TextBlock Style="{StaticResource Topic}" Text="During sharing"/>
-                            <TextBlock Style="{StaticResource Instructions}" Text="Vesper shows the PC’s average encoding speed and recent send rate. Stop first to switch sources or turn audio on or off."/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Use Preview to see the shared desktop and pointer on your PC. Closing the preview keeps sharing active. Stop first to switch sources or change audio."/>
                         </StackPanel>
                         <ItemsControl x:Name="Shortcuts" Visibility="{Binding IsChecked, ElementName=Keys, Converter={StaticResource Shown}}"
                                       AutomationProperties.Name="Keyboard shortcuts">

@@ -511,13 +511,23 @@
                             </Grid>
                         </Button>
                     </StackPanel>
-                    <Button x:Name="Stop" VerticalAlignment="Bottom" Margin="20" Click="StopClicked" Height="38" ToolTip="End playback (Esc)"
-                            AutomationProperties.Name="{Binding Text, ElementName=StopText}">
-                        <StackPanel Orientation="Horizontal">
-                            <Border Width="11" Height="11" CornerRadius="1" Background="{Binding Foreground, ElementName=Stop}" Margin="0,0,8,0"/>
-                            <TextBlock x:Name="StopText" Text="Stop"/>
-                        </StackPanel>
-                    </Button>
+                    <DockPanel VerticalAlignment="Bottom" Margin="20">
+                        <Button x:Name="PreviewButton" DockPanel.Dock="Left" Visibility="Collapsed" Padding="12,0"
+                                Click="TogglePreview" Margin="0,0,8,0" ToolTip="Show or hide a local preview of the shared display"
+                                AutomationProperties.Name="Toggle screen preview">
+                            <StackPanel Orientation="Horizontal">
+                                <Path Data="{StaticResource ScreenOutline}" Style="{StaticResource SourceIcon}"/>
+                                <TextBlock Text="Preview"/>
+                            </StackPanel>
+                        </Button>
+                        <Button x:Name="Stop" Click="StopClicked" Height="38" ToolTip="End playback (Esc)"
+                                AutomationProperties.Name="{Binding Text, ElementName=StopText}">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="11" Height="11" CornerRadius="1" Background="{Binding Foreground, ElementName=Stop}" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="StopText" Text="Stop"/>
+                            </StackPanel>
+                        </Button>
+                    </DockPanel>
                 </Grid>
             </Grid>
 

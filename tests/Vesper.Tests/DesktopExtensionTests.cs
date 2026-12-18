@@ -117,6 +117,32 @@ public sealed class DesktopExtensionTests
         Assert.Equal(0, displays.DetachCount);
     }
 
+    [Fact]
+    public void WirelessPreviewIsBoundToOneExtendedDisplay()
+    {
+        var receiver = Tv with { X = -1920 };
+        var layout = new DesktopLayout([Main, receiver], []);
+        var selection = layout.Wireless!;
+        Assert.Equal(receiver, layout.PreviewFor(selection));
+        Assert.True(layout.CanPreview(receiver));
+        Assert.Null(new DesktopLayout([Main, Tv], []).PreviewFor(selection));
+        Assert.False(new DesktopLayout([Main], []).CanPreview(receiver));
+        Assert.False(new DesktopLayout([Main, receiver with { Id = "other" }], []).CanPreview(receiver));
+        Assert.False(new DesktopLayout([Main, receiver, receiver with { Id = "clone" }], []).CanPreview(receiver));
+    }
+
+    [Fact]
+    public void VirtualPreviewNeverFallsBackToAnotherScreenOrWindow()
+    {
+        var extension = CaptureTarget.Extend(Device, false);
+        var layout = new DesktopLayout([Main, Virtual], [Device]);
+        Assert.Equal(Virtual, layout.PreviewFor(extension));
+        Assert.Null(new DesktopLayout([Main], [Device]).PreviewFor(extension));
+        Assert.Null(new DesktopLayout([Main, Virtual], ["other"]).PreviewFor(extension));
+        Assert.Null(new DesktopLayout([Main, Virtual with { X = 0, Y = 0 }], [Device]).PreviewFor(extension));
+        Assert.Null(layout.PreviewFor(new CaptureTarget(CaptureKind.Window, 12, 34, "App", false)));
+    }
+
     private sealed class Displays : IDesktopDisplays
     {
         public Output? Connected { get; set; }

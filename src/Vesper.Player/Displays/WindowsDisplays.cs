@@ -37,7 +37,7 @@ internal sealed partial class WindowsDisplays : IDesktopDisplays
                 bool wireless = path.Technology == Miracast ||
                     (DisplayConfigGetDeviceInfo(ref connector) == 0 && connector.Technology == Miracast);
                 var target = new TargetName { Header = Header.For<TargetName>(2, path.Target) };
-                bool named = wireless && DisplayConfigGetDeviceInfo(ref target) == 0;
+                bool named = DisplayConfigGetDeviceInfo(ref target) == 0;
                 string name = named && !string.IsNullOrWhiteSpace(target.Name) ? target.Name : "Wireless display";
                 string id = $"{path.Target.Adapter.High}:{path.Target.Adapter.Low}:{path.Target.Id}:{target.Path}";
                 active.Add(new(source.Device, id, name, wireless, mode.X, mode.Y, mode.Width, mode.Height));

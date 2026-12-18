@@ -78,7 +78,8 @@ internal static class CaptureChecks
         status = new(new("tv", "Living room TV", true));
         picker.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         Draw("extend-connected", 390);
-        if (!picker.ExtensionText.Text.Contains("extended") || picker.Selection != null)
+        if (!picker.ExtensionText.Text.Contains("extended") || picker.Selection != null ||
+            picker.Confirm.Content as string != "Show preview")
             throw new InvalidOperationException("A wireless desktop should not select a Vesper video source.");
 
         picker.SwitchRoute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
@@ -99,7 +100,14 @@ internal static class CaptureChecks
         main.BeginPlayback(restart: false);
         if (!main.Title.Contains("Extending desktop") || main.StopText.Text != "Stop sharing")
             throw new InvalidOperationException("The extended desktop needs its own live indicator and stop command.");
+        main.ShowPlaybackStatus(new(new(PlaybackState.Playing, null, null), 1, false));
+        render("extended-live");
+        if (main.PreviewButton.Visibility != Visibility.Visible)
+            throw new InvalidOperationException("Extended screen preview control is missing.");
         main.FinishPlayback(completed: false);
+        if (main.PreviewButton.Visibility != Visibility.Collapsed)
+            throw new InvalidOperationException("The preview control survived Stop.");
+        PreviewChecks.Verify(save);
         picker.Screens.IsChecked = true;
         if (picker.Selection != null || picker.Confirm.IsEnabled || picker.Extension.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("A pending virtual selection leaked to screen sharing.");
@@ -143,6 +151,8 @@ internal static class CaptureChecks
                     TimeSpan.FromSeconds(i));
             }
             render(key + "-live");
+            if ((main.PreviewButton.Visibility == Visibility.Visible) != (target.Kind == CaptureKind.Monitor))
+                throw new InvalidOperationException("Only a shared display may offer a desktop preview.");
             if (main.LiveReadout.Visibility != Visibility.Visible || !main.EncodeLabel.Text.Contains("NVENC") ||
                 main.EncodeRate.Text != $"{fps - .5:0.#} fps" || main.SendRate.Text != "6 Mbps" ||
                 main.SendTrace.Points.Count != 32 || main.ShareDetails.Visibility == Visibility.Visible || main.ShareDetails.IsEnabled)

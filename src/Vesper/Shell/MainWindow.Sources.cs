@@ -51,6 +51,7 @@ public partial class MainWindow
         if (Busy) return;
         var picker = new CapturePicker(CaptureSources.List, video?.Capture?.Kind ?? CaptureKind.Monitor);
         if (picker.Ask(this) is { } target) SelectVideo(Video.FromCapture(target));
+        else if (picker.WirelessPreview is { } display) ShowWirelessPreview(display);
     }
 
     private static string ClipboardLink()

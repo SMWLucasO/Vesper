@@ -32,10 +32,10 @@ internal sealed partial class WindowsDisplays
         return selected;
     }
 
-    internal static bool MatchesMonitor(nint monitor, string expected)
+    internal static bool MatchesMonitor(nint monitor, string expected, bool allowPrimary = false)
     {
         var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        return GetMonitorInfoW(monitor, ref info) && (info.Flags & 1) == 0 && info.Device == expected;
+        return GetMonitorInfoW(monitor, ref info) && (allowPrimary || (info.Flags & 1) == 0) && info.Device == expected;
     }
 
     private const uint Position = 0x20, Width = 0x80000, Height = 0x100000, Frequency = 0x400000;
