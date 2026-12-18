@@ -10,6 +10,8 @@ When you start playback, your receiver gets playback commands, media information
 
 Screen sharing sends the selected display or window. A display can include notifications and private messages. Optional PC audio can include sounds from other apps. App audio can include other windows of that app. Press **Esc** to stop sharing.
 
+The [Extend tab](Playback.md#extend-your-desktop) can also open Windows Cast. Windows manages that connection independently and can duplicate your current screen and send PC audio as soon as you connect. Vesper checks the local display layout while the tab is open. Disconnect a Windows wireless display with **Win+K**.
+
 ## Internet services
 
 Opening a video link can contact the site, its media hosts and redirects. They can receive the URL, including any access tokens, and the connecting device's IP address. Vesper can use yt-dlp, Node.js and FFmpeg on the PC to fetch and prepare a temporary copy. Avoid sharing private links. The site's own privacy policy applies, including [Google's privacy policy](https://policies.google.com/privacy) for YouTube.

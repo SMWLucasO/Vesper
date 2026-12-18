@@ -71,6 +71,8 @@
                         <StackPanel Visibility="{Binding IsChecked, ElementName=Sharing, Converter={StaticResource Shown}}">
                             <TextBlock Style="{StaticResource Topic}" Text="Share one window or an entire display"/>
                             <TextBlock Style="{StaticResource Instructions}" Text="Choose Screen or app, select a source and a TV, then choose Start sharing. Leave the app window open and unminimized. If a fullscreen app minimizes when you switch away, share the display and return to the app."/>
+                            <TextBlock Style="{StaticResource Topic}" Text="Use the TV as an extra screen"/>
+                            <TextBlock Style="{StaticResource Instructions}" Text="Choose Screen or app → Extend. Connect in Windows Cast, then return to Extend. For a DLNA or Google Cast TV, choose Use DLNA or Google Cast to set up a virtual display."/>
                             <TextBlock Style="{StaticResource Topic}" Text="Choose sound before you start"/>
                             <TextBlock Style="{StaticResource Instructions}" Text="Audio starts off. Display audio includes all PC sound. App audio includes the app’s other windows. Choose Sound to boost shared audio before or during a session."/>
                             <TextBlock Style="{StaticResource Topic}" Text="During sharing"/>

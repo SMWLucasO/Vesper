@@ -74,6 +74,8 @@
                     <StackPanel Orientation="Horizontal" KeyboardNavigation.DirectionalNavigation="Cycle">
                         <RadioButton x:Name="Screens" Content="Entire screen" Checked="KindChanged"/>
                         <RadioButton x:Name="Windows" Content="App window" Margin="12,0,0,0" Checked="KindChanged"/>
+                        <RadioButton x:Name="Extend" Content="Extend" Margin="12,0,0,0" Checked="KindChanged"
+                                     ToolTip="Use a TV as a separate Windows display"/>
                     </StackPanel>
                     <Button x:Name="RefreshButton" HorizontalAlignment="Right" Style="{StaticResource Quiet}"
                             AutomationProperties.Name="Refresh list" AutomationProperties.AcceleratorKey="F5"
@@ -84,7 +86,7 @@
                         </StackPanel>
                     </Button>
                 </Grid>
-                <Border Grid.Row="2" Margin="24,0" Background="{StaticResource Paper}" CornerRadius="6">
+                <Border x:Name="SourceList" Grid.Row="2" Margin="24,0" Background="{StaticResource Paper}" CornerRadius="6">
                     <Grid>
                         <ListBox x:Name="Sources" Foreground="{StaticResource White}" BorderThickness="0" Margin="8,8,8,4"
                                  Padding="0" Background="Transparent" SelectionChanged="SelectionChanged"
@@ -107,6 +109,48 @@
                                    LineHeight="18" LineStackingStrategy="BlockLineHeight" Margin="0,2,0,0"/>
                     </StackPanel>
                 </CheckBox>
+                <Grid x:Name="Extension" Grid.Row="2" Grid.RowSpan="2" Margin="24,0,24,8" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition/><RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Background="{StaticResource Paper}" CornerRadius="6" Padding="18,8">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                            <ScrollViewer.Resources>
+                                <Style TargetType="ScrollBar" BasedOn="{StaticResource RailScroll}"/>
+                            </ScrollViewer.Resources>
+                            <StackPanel VerticalAlignment="Center">
+                                <Grid Margin="0,0,0,10">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="92"/><ColumnDefinition/>
+                                    </Grid.ColumnDefinitions>
+                                    <Canvas Width="76" Height="36" HorizontalAlignment="Left">
+                                        <Path Stroke="{StaticResource Rail}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                                              Data="M1,6 H29 V25 H1 Z M15,25 V30 M7,30 H23"/>
+                                        <Path Stroke="{StaticResource Accent}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                                              Data="M42,3 H75 V26 H42 Z M49,26 L46,31 M68,26 L71,31"/>
+                                        <Ellipse Canvas.Left="56" Canvas.Top="8" Width="10" Height="10" Fill="{StaticResource Accent}"/>
+                                        <Path Fill="{StaticResource Selected}" Data="M45,22 L54,14 L63,20 L68,16 L72,22 Z"/>
+                                        <Path Stroke="{StaticResource White}" StrokeThickness="1.6" StrokeLineJoin="Round"
+                                              StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M22,15 H39 M35,11 L39,15 L35,19"/>
+                                    </Canvas>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock x:Name="Route" FontSize="12" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="ExtensionTitle" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                   Foreground="{StaticResource White}" AutomationProperties.LiveSetting="Polite"/>
+                                    </StackPanel>
+                                </Grid>
+                                <TextBlock x:Name="ExtensionText" TextWrapping="Wrap" Foreground="{StaticResource White}" LineHeight="20"/>
+                                <TextBlock x:Name="ExtensionNote" TextWrapping="Wrap" Foreground="{StaticResource Muted}" LineHeight="18"
+                                           Margin="0,8,0,0" FontSize="13" AutomationProperties.LiveSetting="Polite"/>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </Border>
+                    <Grid Grid.Row="1" Margin="-10,4,-10,0">
+                        <Button x:Name="SwitchRoute" HorizontalAlignment="Left" Click="ChangeRoute" Style="{StaticResource Quiet}"
+                                Foreground="{StaticResource Accent}"/>
+                        <Button HorizontalAlignment="Right" Content="Display settings" Style="{StaticResource Quiet}" Click="OpenDisplaySettings"/>
+                    </Grid>
+                </Grid>
                 <Border Grid.Row="4" Background="{StaticResource Paper}" CornerRadius="0,0,9,9" Padding="24,16"
                         BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0">
                     <Grid>
@@ -115,7 +159,7 @@
                         </Grid.ColumnDefinitions>
                         <Button x:Name="Confirm" IsEnabled="False" Style="{StaticResource Primary}" IsDefault="True" Click="Accept"
                                 ToolTip="Sharing starts only when you choose Start sharing."/>
-                        <Button Grid.Column="2" Content="Cancel" IsCancel="True"/>
+                        <Button x:Name="Dismiss" Grid.Column="2" Content="Cancel" IsCancel="True"/>
                     </Grid>
                 </Border>
             </Grid>

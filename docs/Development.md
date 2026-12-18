@@ -11,6 +11,7 @@
 | Receivers | [Contracts](../src/Vesper.Core/Contracts.cs) and [discovery](../src/Vesper.Player/Receivers/ReceiverDiscovery.cs) | DLNA and Cast implement the same provider and session contracts. Only providers with the capability implement stream negotiation or recovery. |
 | Playback | [Mode rules](../src/Vesper.Player/Playback/PlaybackMode.cs), [session](../src/Vesper.Player/Playback/Playback.cs) and [controller](../src/Vesper.Player/Playback/PlaybackController.cs) | The picker and startup use the same compatibility rules. Startup owns pending resources until it hands the session to the controller. |
 | Media | [Tool runner](../src/Vesper.Player/Media/MediaProcess.cs), [capture](../src/Vesper.Player/Capture/CaptureEncoder.cs) and [adaptive encoding](../src/Vesper.Player/Streaming/AdaptiveEncoder.cs) | Encoders choose arguments. The runner owns process lifetime, cancellation and pipes. |
+| Extended desktops | [Display layout](../src/Vesper.Player/Displays/DesktopLayout.cs), [virtual display session](../src/Vesper.Player/Displays/DesktopExtension.cs) and [Extend tab](../src/Vesper/Sharing/CapturePicker.Extend.cs) | Windows handles Miracast. DLNA and Cast resolve a virtual output into a monitor handle only at playback startup. |
 | Delivery | [HTTP server](../src/Vesper.Server/MediaServer.cs) and [transfer tracking](../src/Vesper.Server/Transport/TransferTracker.cs) | A new range request can supersede an earlier one. Only the newest request can trigger interrupted playback recovery. |
 
 ## Implementation

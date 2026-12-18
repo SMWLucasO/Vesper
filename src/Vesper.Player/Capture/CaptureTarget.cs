@@ -2,7 +2,7 @@ using System.Runtime.InteropServices;
 
 namespace Vesper.Player;
 
-public enum CaptureKind { Monitor, Window }
+public enum CaptureKind { Monitor, Window, ExtendedDesktop }
 
 /// <summary>Live gain for playback sound in this selection. Zero leaves PCM unchanged.</summary>
 public sealed class CaptureVolume
@@ -23,8 +23,20 @@ public sealed record CaptureTarget(CaptureKind Kind, nint Handle, uint ProcessId
     // Record copies made when toggling IncludeAudio retain the same live control.
     public CaptureVolume Volume { get; } = new();
 
-    internal void Validate()
+    internal string? VirtualDevice { get; private init; }
+
+    // The device is resolved only on Start sharing. A pending selection must
+    // never reach FFmpeg, where a zero handle could select a physical monitor.
+    public static CaptureTarget Extend(string device, bool audio) =>
+        new(CaptureKind.ExtendedDesktop, 0, 0, "Extended desktop", audio) { VirtualDevice = device };
+
+    internal void Validate(bool allowPending = false)
     {
+        if (Kind == CaptureKind.ExtendedDesktop)
+        {
+            if (allowPending && !string.IsNullOrWhiteSpace(VirtualDevice) && Handle == 0 && ProcessId == 0) return;
+            throw new ArgumentException("The virtual display is not connected.");
+        }
         if (Handle == 0 || !Enum.IsDefined(Kind) || (Kind == CaptureKind.Window) != (ProcessId != 0))
             throw new ArgumentException("Select a screen or window to share.");
     }
@@ -42,6 +54,11 @@ public sealed record CaptureTarget(CaptureKind Kind, nint Handle, uint ProcessId
                 throw new IOException("The selected window is no longer available. Choose a window again.");
             if (starting && IsIconic(Handle))
                 throw new IOException("Restore the selected window before sharing it.");
+        }
+        else if (VirtualDevice != null)
+        {
+            if (!WindowsDisplays.MatchesMonitor(Handle, VirtualDevice))
+                throw new IOException("The virtual display changed. Choose Extend again.");
         }
         else
         {

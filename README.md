@@ -44,6 +44,8 @@ Press <kbd>Ctrl</kbd> + <kbd>S</kbd> and pick **Entire screen** or **App window*
 
 The installer includes the screen encoder. Sharing audio requires Windows 11 or a compatible build.
 
+**Want a second desktop?** In builds after v1, press <kbd>Ctrl</kbd> + <kbd>S</kbd> and choose [Extend](docs/Playback.md#extend-your-desktop). Connect a compatible wireless display directly through Windows, or stream a separate virtual display through Vesper to a DLNA or Google Cast TV. The latter requires an optional display driver.
+
 ## 4K over Wi-Fi
 
 A Hisense 50A72NQ played this [4K test clip](https://www.youtube.com/watch?v=xOvu3VaAXPA) over Wi-Fi using its own DLNA player. Vesper served the original VP9 video and Opus audio in a single request.

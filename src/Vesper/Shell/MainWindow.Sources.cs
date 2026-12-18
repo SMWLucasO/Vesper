@@ -145,9 +145,11 @@ public partial class MainWindow
             ShareDetails.IsChecked = capture.IncludeAudio;
             AudioStatus.Text = window ? "Include app audio" : "Include PC audio";
             Privacy.Text = window ? "Sound from all windows of this app" : "All PC sound, including notifications";
-            ShareStage.Text = window ? "Only this window will be visible." : "Everything on this display will be visible.";
+            bool extended = capture.Kind == CaptureKind.ExtendedDesktop;
+            ShareStage.Text = extended ? "Drag windows to the new screen." :
+                window ? "Only this window will be visible." : "Everything on this display will be visible.";
             VideoDetail.Text = ShareFormat;
-            SharingText.Text = window ? "Sharing one window" : "Sharing entire screen";
+            SharingText.Text = extended ? "Extending desktop" : window ? "Sharing one window" : "Sharing entire screen";
             return;
         }
         VideoDetail.Text = PlaybackText.Describe(video, info, mode);

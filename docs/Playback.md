@@ -19,6 +19,26 @@ Select your Hisense's **DLNA** entry and choose **Sound** or press **Ctrl+M**. Y
 - **TV volume** and **Mute** control the television itself. These settings can carry over to other things you watch. Opening the panel reads the TV's current settings without changing them. Reopen it after using the remote to refresh the reading. If the receiver doesn't offer these controls, use the remote.
 - **PC stream boost** appears when sharing a screen or window with audio enabled. If the TV volume is comfortable for movies but the shared app is quiet, start at **+6 dB** and adjust while listening. The boost applies only to the shared audio and leaves Windows volume unchanged. A new selection starts at **0 dB**. A stereo limiter protects loud peaks when boost is on.
 
+## Extend your desktop
+
+Press **Ctrl+S → Extend**. Both routes give you desktop space where you can drag windows or move the active app with **Win+Shift+Left/Right**. Open **Display settings** to arrange the TV relative to your physical screens.
+
+### Windows wireless display
+
+1. Turn on Wi-Fi. On your TV, open **Screen Sharing** or its Miracast input. This can be separate from DLNA Content Sharing.
+2. Choose **Open Windows Cast** (or press **Win+K**) and select the TV in Windows. Approve the connection on the TV if prompted. Windows may start by duplicating your current desktop and routing PC sound to the TV.
+3. Return to the **Extend** tab. If the screen is mirrored, choose **Extend desktop**. Windows applies its Extend layout for all connected displays. If Vesper cannot identify the wireless display, press **Win+P → Extend** or choose the specific screen in **Display settings**.
+4. Windows controls this connection and its audio. Closing Vesper leaves it running. To stop, press **Win+K** and disconnect the display.
+
+### DLNA and Google Cast
+
+Use this route if the TV appears in Vesper but not in Windows Cast, or you want Vesper's audio switch and stream controls.
+
+1. Select **Use DLNA or Google Cast**. This route needs the optional [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver). Its Virtual Driver Control app installs a Windows display adapter that can add a screen without a monitor cable. Review the project's setup and graphics driver update instructions first. Installation requires administrator permission and may rearrange your desktop. Vesper does not install drivers or change Windows trust settings.
+2. Configure one virtual screen, keep a physical monitor as your main display and choose **Refresh** in Vesper. For several virtual screens, extend the intended one in Windows and select its number under **Entire screen**.
+3. Choose **Select extended screen**. Pick the receiver in Vesper, optionally enable **Include PC audio**, then choose **Start sharing**. Everything on that display is visible to the receiver. The stream uses the same encoder and receiver limits as regular screen sharing.
+4. A disconnected virtual display is attached to the right of your desktop when possible. Vesper requests 1080p at 60 Hz and removes the display it attached when you stop sharing. A virtual display that was already extended stays active. If Windows cannot attach it automatically, use **Display settings** to extend that screen and retry.
+
 ## Share a screen or window
 
 1. Select **Screen or app** (**Ctrl+S**). Choose **Entire screen** to send one display, or **App window** to share a single window. Display numbers, resolution and placement help identify the right screen. Use **Refresh** after opening a new app or connecting another display.

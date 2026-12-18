@@ -12,15 +12,32 @@ public partial class CapturePicker : Window
     private readonly Func<CaptureKind, IReadOnlyList<CaptureChoice>> list;
     private CaptureTarget? accepted;
 
-    internal CapturePicker(Func<CaptureKind, IReadOnlyList<CaptureChoice>> list, CaptureKind kind = CaptureKind.Monitor)
+    internal CapturePicker(Func<CaptureKind, IReadOnlyList<CaptureChoice>> list, CaptureKind kind = CaptureKind.Monitor,
+        Func<ExtensionStatus>? inspect = null)
     {
         this.list = list;
+        this.inspect = inspect ?? ExtensionStatus.Read;
+        viaVesper = kind == CaptureKind.ExtendedDesktop;
+        refreshDesktop.Tick += (_, _) => InspectDesktop();
         InitializeComponent();
         MaxHeight = SystemParameters.WorkArea.Height;
-        var tab = kind == CaptureKind.Window ? Windows : Screens;
+        var tab = kind switch
+        {
+            CaptureKind.ExtendedDesktop => Extend,
+            CaptureKind.Window => Windows,
+            _ => Screens
+        };
         tab.IsChecked = true;
-        Loaded += (_, _) => tab.Focus();
-        Closed += (_, _) => Sources.ItemsSource = null;
+        Loaded += (_, _) =>
+        {
+            tab.Focus();
+            if (Extend.IsChecked == true) refreshDesktop.Start();
+        };
+        Closed += (_, _) =>
+        {
+            refreshDesktop.Stop();
+            Sources.ItemsSource = null;
+        };
     }
 
     internal CaptureTarget? Ask(Window owner)
@@ -43,7 +60,10 @@ public partial class CapturePicker : Window
         if (e.Handled) return;
         if (e.Key == Key.Tab && Keyboard.Modifiers.HasFlag(ModifierKeys.Control))
         {
-            var tab = Windows.IsChecked == true ? Screens : Windows;
+            RadioButton[] tabs = [Screens, Windows, Extend];
+            int current = Array.FindIndex(tabs, t => t.IsChecked == true);
+            int step = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -1 : 1;
+            var tab = tabs[(current + step + tabs.Length) % tabs.Length];
             tab.IsChecked = true;
             tab.Focus();
             e.Handled = true;
@@ -57,8 +77,24 @@ public partial class CapturePicker : Window
 
     private void LoadSources()
     {
+        refreshDesktop.Stop();
+        bool extending = Extend.IsChecked == true;
+        SourceList.Visibility = Audio.Visibility = extending ? Visibility.Collapsed : Visibility.Visible;
+        Extension.Visibility = extending ? Visibility.Visible : Visibility.Collapsed;
+        Dismiss.Content = extending ? "Close" : "Cancel";
+        Confirm.ToolTip = extending ? null : "Sharing starts only when you choose Start sharing.";
+        if (extending)
+        {
+            Sources.ItemsSource = null;
+            Audio.IsChecked = false;
+            InspectDesktop(force: true);
+            if (IsLoaded) refreshDesktop.Start();
+            return;
+        }
+
         bool window = Windows.IsChecked == true;
         var items = list(window ? CaptureKind.Window : CaptureKind.Monitor);
+        Confirm.IsEnabled = false;
         Sources.SelectedIndex = -1;
         Sources.ItemsSource = items;
         Sources.IsTabStop = items.Count > 0;
@@ -80,11 +116,12 @@ public partial class CapturePicker : Window
         if (e.RemovedItems.Count > 0) Audio.IsChecked = false;
     }
 
-    internal CaptureTarget? Selection => Sources.SelectedItem is CaptureChoice choice
+    internal CaptureTarget? Selection => Extend.IsChecked == true ? ExtensionSelection : Sources.SelectedItem is CaptureChoice choice
         ? choice.Target with { IncludeAudio = Audio.IsChecked == true } : null;
 
     private void Accept(object sender, RoutedEventArgs e)
     {
+        if (Extend.IsChecked == true && !AcceptExtension()) return;
         if (Selection is not { } target) return;
         accepted = target;
         DialogResult = true;

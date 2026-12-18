@@ -20,7 +20,7 @@ public sealed record Video
     public static Video FromCapture(CaptureTarget target)
     {
         ArgumentNullException.ThrowIfNull(target);
-        target.Validate();
+        target.Validate(allowPending: true);
         return new Video { Capture = target, Title = target.Label };
     }
 

@@ -1,0 +1,143 @@
+using Vesper.Player;
+using Output = Vesper.Player.DesktopLayout.Output;
+
+namespace Vesper.Tests;
+
+public sealed class DesktopExtensionTests
+{
+    private const string Device = @"\\.\DISPLAY3";
+    private static readonly Output Main = new("main", "pc", "PC", false, 0, 0, 1920, 1080);
+    private static readonly Output Second = new("side", "local", "Side", false, 1920, -180, 2560, 1440);
+    private static readonly Output Virtual = new(Device, "virtual", "VDD", false, 4480, -180, 1920, 1080);
+    private static readonly Output Tv = new("wireless", "tv", "Living room TV", true, 0, 0, 1920, 1080);
+
+    [Fact]
+    public void WirelessExtensionRequiresOneKnownMirroredReceiver()
+    {
+        var clone = new DesktopLayout([Main, Second, Tv], []);
+        Assert.False(clone.Wireless!.Extended);
+        clone.ValidateWirelessChange("tv");
+        Assert.Throws<IOException>(() => clone.ValidateWirelessChange("other"));
+        var extended = new DesktopLayout([Main, Second, Tv with { X = -1920 }], []);
+        Assert.True(extended.Wireless!.Extended);
+        Assert.Throws<IOException>(() => extended.ValidateWirelessChange("tv"));
+        var multiple = new DesktopLayout([Main, Tv, Tv with { Id = "other" }], []);
+        Assert.True(multiple.MultipleWireless);
+        Assert.Null(multiple.Wireless);
+        Assert.Throws<IOException>(() => multiple.ValidateWirelessChange("tv"));
+        var physicalClone = new DesktopLayout([Main, Second with { X = 0, Y = 0 }, Tv], []);
+        Assert.Throws<IOException>(() => physicalClone.ValidateWirelessChange("tv"));
+    }
+
+    [Fact]
+    public void PendingDesktopCannotBePassedToEncoder()
+    {
+        var request = CaptureTarget.Extend(Device, false);
+        Assert.Same(request, Video.FromCapture(request).Capture);
+        Assert.Throws<ArgumentException>(() => MediaTools.CaptureArguments(request, null, true));
+        Assert.Throws<ArgumentException>(() => Video.FromCapture(CaptureTarget.Extend("", false)));
+    }
+
+    [Fact]
+    public async Task AttachesAtTheRightEdgeAndCapturesOnlyTheNewMonitor()
+    {
+        var displays = new Displays();
+        var request = CaptureTarget.Extend(Device, true);
+        request.Volume.BoostDb = 6;
+        using var session = await DesktopExtension.OpenAsync(displays, request, CancellationToken.None);
+        Assert.Equal((4480, -180), displays.Position);
+        Assert.Equal(CaptureKind.Monitor, session.Target.Kind);
+        Assert.True(session.Target.IncludeAudio);
+        Assert.Same(request.Volume, session.Target.Volume);
+        Assert.Contains(MediaTools.CaptureArguments(session.Target, null, true), a => a.Contains("hmonitor=2345:"));
+        session.CheckHealth();
+        session.Dispose();
+        session.Dispose();
+        Assert.Equal(1, displays.DetachCount);
+    }
+
+    [Fact]
+    public async Task PreservesExistingVirtualDisplay()
+    {
+        var displays = new Displays { Connected = Virtual };
+        using (await DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false), CancellationToken.None))
+            Assert.Null(displays.Position);
+        Assert.Equal(0, displays.DetachCount);
+    }
+
+    [Fact]
+    public async Task CancelAfterAttachRollsBackBeforePlaybackStarts()
+    {
+        using var stop = new CancellationTokenSource();
+        var displays = new Displays { OnAttach = stop.Cancel };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false), stop.Token));
+        Assert.Equal(1, displays.DetachCount);
+    }
+
+    [Fact]
+    public async Task RejectsPhysicalPrimaryAndMirroredSelections()
+    {
+        var displays = new Displays();
+        await Assert.ThrowsAsync<IOException>(() => DesktopExtension.OpenAsync(displays,
+            CaptureTarget.Extend(Main.Device, false), CancellationToken.None));
+        foreach (var panel in new[] { Main, Second })
+        {
+            displays.Connected = Virtual with { X = panel.X, Y = panel.Y };
+            Assert.True(displays.Read().VirtualNeedsSetup);
+            await Assert.ThrowsAsync<IOException>(() => DesktopExtension.OpenAsync(displays,
+                CaptureTarget.Extend(Device, false), CancellationToken.None));
+        }
+        Assert.Null(displays.Position);
+        Assert.Equal(0, displays.DetachCount);
+    }
+
+    [Fact]
+    public async Task HotPlugStopsCaptureAndNeverDetachesTheReplacement()
+    {
+        var displays = new Displays();
+        using (var session = await DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false),
+                   CancellationToken.None))
+        {
+            displays.Connected = Virtual with { Id = "replacement" };
+            Assert.Throws<IOException>(session.CheckHealth);
+        }
+        Assert.Equal(0, displays.DetachCount);
+    }
+
+    [Fact]
+    public async Task BecomingPrimaryStopsCaptureWithoutDisconnectingTheMainScreen()
+    {
+        var displays = new Displays();
+        using (var session = await DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false), CancellationToken.None))
+        {
+            displays.Connected = Virtual with { X = 0, Y = 0 };
+            Assert.Throws<IOException>(session.CheckHealth);
+        }
+        Assert.Equal(0, displays.DetachCount);
+    }
+
+    private sealed class Displays : IDesktopDisplays
+    {
+        public Output? Connected { get; set; }
+        public Action? OnAttach { get; init; }
+        public (int X, int Y)? Position { get; private set; }
+        public int DetachCount { get; private set; }
+        public DesktopLayout Read() => new(Connected is { } v ? [Main, Second, v] : [Main, Second], [Device]);
+        public void Attach(string device, int x, int y)
+        {
+            Assert.Equal(Device, device);
+            Position = (x, y);
+            Connected = Virtual;
+            OnAttach?.Invoke();
+        }
+
+        public nint Monitor(Output output) => output == Virtual ? 2345 : 0;
+        public void Detach(string device)
+        {
+            Assert.Equal(Device, device);
+            DetachCount++;
+            Connected = null;
+        }
+    }
+}

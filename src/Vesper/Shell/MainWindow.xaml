@@ -150,7 +150,7 @@
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="4" Click="ChooseScreen" x:Name="ScreenButton" Padding="3,0"
-                                ToolTip="Choose a display or an app window (Ctrl+S)" AutomationProperties.Name="Choose a screen or app window">
+                                ToolTip="Share a screen, share a window or extend the desktop (Ctrl+S)" AutomationProperties.Name="Share a screen or app window, or extend the desktop">
                             <StackPanel Orientation="Horizontal">
                                 <Path Data="{StaticResource ScreenOutline}" Width="19" Height="17" Stretch="Uniform"
                                       Style="{StaticResource SourceIcon}"/>

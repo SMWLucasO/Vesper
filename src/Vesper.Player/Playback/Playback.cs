@@ -8,6 +8,7 @@ public sealed class Playback : IAsyncDisposable
     private readonly MediaServer? server;
     private readonly ProgressiveEncoding? encoding;
     private readonly DirectoryInfo? scratch;
+    private DesktopExtension? Extension { get; init; }
     private int disposed;
     public IPlaybackSession Session { get; }
     public MediaSource Source { get; }
@@ -19,7 +20,11 @@ public sealed class Playback : IAsyncDisposable
     internal long InterruptedTransfer => server?.InterruptedTransfer ?? 0;
     internal TimeSpan StreamOffset { get; private init; }
     public TimeSpan? PreparedThrough => Source.IsLive ? null : StreamOffset + encoding?.PreparedThrough;
-    internal Task CheckHealthAsync() => encoding?.CheckHealthAsync() ?? Task.CompletedTask;
+    internal Task CheckHealthAsync()
+    {
+        Extension?.CheckHealth();
+        return encoding?.CheckHealthAsync() ?? Task.CompletedTask;
+    }
     public TransferSample? SampleTransfer() => server?.SampleTransfer();
 
     private Playback(MediaServer? server, DirectoryInfo? scratch, ProgressiveEncoding? encoding,
@@ -40,6 +45,7 @@ public sealed class Playback : IAsyncDisposable
         MediaServer? server = null;
         ProgressiveEncoding? encoding = null;
         IPlaybackSession? session = null;
+        DesktopExtension? extension = null;
         try
         {
             ct.ThrowIfCancellationRequested();
@@ -68,6 +74,12 @@ public sealed class Playback : IAsyncDisposable
                 bool useHls = receiver.Kind == ReceiverKind.Cast;
                 if (video.Capture is { } target)
                 {
+                    if (target.Kind == CaptureKind.ExtendedDesktop)
+                    {
+                        progress.Report("Extending your desktop…");
+                        extension = await DesktopExtension.OpenAsync(WindowsDisplays.Instance, target, ct);
+                        target = extension.Target;
+                    }
                     // A local window caption may contain private document names.
                     title = target.Kind == CaptureKind.Window ? "Shared window" : "Shared screen";
                     progress.Report("Starting screen sharing…");
@@ -137,6 +149,7 @@ public sealed class Playback : IAsyncDisposable
             }
             return new Playback(server, scratch, encoding, session, source)
             {
+                Extension = extension,
                 StreamOffset = streamOffset,
                 DownloadInfo = downloadInfo
             };
@@ -149,7 +162,8 @@ public sealed class Playback : IAsyncDisposable
                 try { await session.DisposeAsync(); }
                 catch (Exception) { /* Preserve the startup error and still release local resources. */ }
             }
-            await CleanupAsync(server, scratch, encoding);
+            try { await CleanupAsync(server, scratch, encoding); }
+            finally { extension?.Dispose(); }
             throw;
         }
     }
@@ -229,7 +243,11 @@ public sealed class Playback : IAsyncDisposable
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         try { await Session.DisposeAsync(); }
-        finally { await CleanupAsync(server, scratch, encoding); }
+        finally
+        {
+            try { await CleanupAsync(server, scratch, encoding); }
+            finally { Extension?.Dispose(); }
+        }
     }
 
     private static async Task CleanupAsync(MediaServer? server, DirectoryInfo? scratch, ProgressiveEncoding? encoding)
