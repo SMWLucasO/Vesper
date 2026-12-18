@@ -3,6 +3,8 @@ namespace Vesper.Player;
 /// <summary>Owns only the virtual output attached by this playback session.</summary>
 internal sealed class DesktopExtension : IDisposable
 {
+    private const int MonitorAttempts = 40;
+    private static readonly TimeSpan MonitorRetryDelay = TimeSpan.FromMilliseconds(150);
     private readonly IDesktopDisplays displays;
     private readonly string device;
     private bool attachedHere;
@@ -12,7 +14,7 @@ internal sealed class DesktopExtension : IDisposable
     private DesktopExtension(IDesktopDisplays displays, CaptureTarget selection)
     {
         this.displays = displays;
-        device = selection.VirtualDevice ?? throw new ArgumentException("Choose a virtual display.");
+        device = selection.VirtualDevice ?? throw new ArgumentException("Choose a virtual display.", nameof(selection));
         Target = selection;
     }
 
@@ -36,39 +38,47 @@ internal sealed class DesktopExtension : IDisposable
     {
         ct.ThrowIfCancellationRequested();
         var layout = displays.Read();
-        if (layout.VirtualOutput(device) == null)
+        outputId = layout.VirtualOutput(device)?.Id;
+        if (outputId == null)
         {
-            var edge = layout.Outputs.MaxBy(o => o.X + o.Width)
+            var edge = layout.Outputs.MaxBy(o => o.Right)
                 ?? throw new IOException("Connect your main display before extending the desktop.");
             ct.ThrowIfCancellationRequested();
-            displays.Attach(device, edge.X + edge.Width, edge.Y);
+            displays.Attach(device, edge.Right, edge.Y);
             attachedHere = true;
         }
 
-        // CCD often reports the path before Windows creates its matching HMONITOR.
-        for (int attempt = 0; attempt < 40; attempt++)
+        // Windows reports the display path before it creates the HMONITOR.
+        // Pin the first path even while waiting for the handle.
+        for (int attempt = 0; attempt < MonitorAttempts; attempt++)
         {
+            if (attempt > 0) await Task.Delay(MonitorRetryDelay, ct);
+            var output = ReadCurrentOutput();
             ct.ThrowIfCancellationRequested();
-            var output = displays.Read().VirtualOutput(device);
-            if (output != null)
-            {
-                var handle = displays.Monitor(output);
-                if (handle != 0)
-                {
-                    outputId = output.Id;
-                    Target = Target with { Kind = CaptureKind.Monitor, Handle = handle };
-                    return;
-                }
-            }
-            await Task.Delay(150, ct);
+            if (output == null) continue;
+
+            var handle = displays.Monitor(output);
+            if (handle == 0) continue;
+            Target = Target with { Kind = CaptureKind.Monitor, Handle = handle };
+            CheckHealth();
+            return;
         }
         throw new IOException("The virtual display did not appear. Choose Extend in Windows Display settings and try again.");
     }
 
-    internal void CheckHealth()
+    private DesktopLayout.Output? ReadCurrentOutput()
     {
         var output = displays.Read().VirtualOutput(device);
-        if (output == null || output.Id != outputId || displays.Monitor(output) != Target.Handle)
+        outputId ??= output?.Id;
+        if (output?.Id != outputId)
+            throw new IOException("The extended display changed. Sharing stopped.");
+        return output;
+    }
+
+    internal void CheckHealth()
+    {
+        var output = ReadCurrentOutput();
+        if (output == null || displays.Monitor(output) != Target.Handle)
             throw new IOException("The extended display changed. Sharing stopped.");
     }
 
@@ -81,7 +91,7 @@ internal sealed class DesktopExtension : IDisposable
         if (layout.VirtualDevice != device || layout.VirtualNeedsSetup) return;
         var output = layout.VirtualOutput(device);
         // A cancelled attachment may still be waiting for its first display path.
-        if (outputId == null || output?.Id == outputId)
+        if (output?.Id == outputId)
             displays.Detach(device);
     }
 }

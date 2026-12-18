@@ -162,8 +162,7 @@ public sealed class Playback : IAsyncDisposable
                 try { await session.DisposeAsync(); }
                 catch (Exception) { /* Preserve the startup error and still release local resources. */ }
             }
-            try { await CleanupAsync(server, scratch, encoding); }
-            finally { extension?.Dispose(); }
+            await CleanupAsync(server, scratch, encoding, extension);
             throw;
         }
     }
@@ -243,26 +242,37 @@ public sealed class Playback : IAsyncDisposable
     {
         if (Interlocked.Exchange(ref disposed, 1) != 0) return;
         try { await Session.DisposeAsync(); }
-        finally
+        finally { await CleanupAsync(server, scratch, encoding, Extension); }
+    }
+
+    private static async Task CleanupAsync(MediaServer? server, DirectoryInfo? scratch, ProgressiveEncoding? encoding,
+        DesktopExtension? extension)
+    {
+        // Stop serving before ending capture. Keep the display attached until the encoder has exited.
+        using (extension)
         {
-            try { await CleanupAsync(server, scratch, encoding); }
-            finally { Extension?.Dispose(); }
+            try
+            {
+                await using (encoding)
+                {
+                    if (server != null) await server.DisposeAsync();
+                }
+            }
+            finally
+            {
+                if (scratch != null) await DeleteScratchAsync(scratch);
+            }
         }
     }
 
-    private static async Task CleanupAsync(MediaServer? server, DirectoryInfo? scratch, ProgressiveEncoding? encoding)
+    private static async Task DeleteScratchAsync(DirectoryInfo scratch)
     {
-        try { if (server != null) await server.DisposeAsync(); }
-        finally
+        for (int attempt = 0; attempt < 4; attempt++)
         {
-            if (encoding != null) await encoding.DisposeAsync();
-            if (scratch != null)
+            try { scratch.Delete(recursive: true); return; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                for (int attempt = 0; attempt < 4; attempt++)
-                {
-                    try { scratch.Delete(recursive: true); break; }
-                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { await Task.Delay(150); }
-                }
+                if (attempt < 3) await Task.Delay(150);
             }
         }
     }

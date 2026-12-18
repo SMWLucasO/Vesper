@@ -20,23 +20,8 @@ internal sealed partial class WindowsDisplays
         return devices;
     }
 
-    public nint Monitor(DesktopLayout.Output output)
-    {
-        nint selected = 0;
-        EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
-        {
-            if (!MatchesMonitor(monitor, output.Device)) return true;
-            selected = monitor;
-            return false;
-        }, 0);
-        return selected;
-    }
-
-    internal static bool MatchesMonitor(nint monitor, string expected, bool allowPrimary = false)
-    {
-        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-        return GetMonitorInfoW(monitor, ref info) && (allowPrimary || (info.Flags & 1) == 0) && info.Device == expected;
-    }
+    public nint Monitor(DesktopLayout.Output output) =>
+        DisplayMonitor.Enumerate().FirstOrDefault(m => !m.Primary && m.Device == output.Device)?.Handle ?? 0;
 
     private const uint Position = 0x20, Width = 0x80000, Height = 0x100000, Frequency = 0x400000;
 
@@ -85,15 +70,6 @@ internal sealed partial class WindowsDisplays
         [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 128)] public string Key;
     }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public int Left, Top, Right, Bottom, WorkLeft, WorkTop, WorkRight, WorkBottom;
-        public uint Flags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
-    }
-
     // Display branch of DEVMODEW, excluding the printer union and color data.
     [StructLayout(LayoutKind.Explicit, Size = 220)]
     private struct DeviceMode
@@ -107,9 +83,6 @@ internal sealed partial class WindowsDisplays
         [FieldOffset(184)] public uint Frequency;
     }
 
-    private delegate bool MonitorCallback(nint monitor, nint dc, nint bounds, nint data);
-    [DllImport("user32.dll")] private static extern bool EnumDisplayMonitors(nint dc, nint clip, MonitorCallback callback, nint data);
-    [DllImport("user32.dll", ExactSpelling = true)] private static extern bool GetMonitorInfoW(nint monitor, ref MonitorInfo info);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern bool EnumDisplayDevicesW(string? device, uint index, ref DisplayDevice adapter, uint flags);
     [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]

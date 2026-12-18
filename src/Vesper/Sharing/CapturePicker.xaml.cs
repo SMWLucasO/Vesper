@@ -13,10 +13,10 @@ public partial class CapturePicker : Window
     private CaptureTarget? accepted;
 
     internal CapturePicker(Func<CaptureKind, IReadOnlyList<CaptureChoice>> list, CaptureKind kind = CaptureKind.Monitor,
-        Func<ExtensionStatus>? inspect = null)
+        Func<DesktopLayout>? inspect = null)
     {
         this.list = list;
-        this.inspect = inspect ?? ExtensionStatus.Read;
+        this.inspect = inspect ?? DesktopLayout.Read;
         viaVesper = kind == CaptureKind.ExtendedDesktop;
         refreshDesktop.Tick += (_, _) => InspectDesktop();
         InitializeComponent();
@@ -117,8 +117,15 @@ public partial class CapturePicker : Window
         if (e.RemovedItems.Count > 0) Audio.IsChecked = false;
     }
 
-    internal CaptureTarget? Selection => Extend.IsChecked == true ? ExtensionSelection : Sources.SelectedItem is CaptureChoice choice
-        ? choice.Target with { IncludeAudio = Audio.IsChecked == true } : null;
+    internal CaptureTarget? Selection
+    {
+        get
+        {
+            if (Extend.IsChecked == true) return ExtensionSelection;
+            if (Sources.SelectedItem is not CaptureChoice choice) return null;
+            return choice.Target with { IncludeAudio = Audio.IsChecked == true };
+        }
+    }
 
     private void Accept(object sender, RoutedEventArgs e)
     {

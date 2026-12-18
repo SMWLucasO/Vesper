@@ -13,20 +13,21 @@ internal sealed record CaptureChoice(CaptureTarget Target, string Name, string D
     public string AccessibleName => $"{Name}, {Detail}";
     public override string ToString() => Target.Label;
 
-    internal static CaptureChoice Display(nint handle, string device, int fallbackNumber, bool primary,
-        int left, int top, int right, int bottom, int mainWidth)
+    internal static CaptureChoice Display(DisplayMonitor monitor, int fallbackNumber, int mainWidth)
     {
+        string device = monitor.Device;
         const string prefix = @"\\.\DISPLAY";
         int number = device.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) &&
             int.TryParse(device.AsSpan(prefix.Length), out int id) ? id : fallbackNumber;
         string label = $"Display {number}";
         // Windows places the origin at the top left of the primary display.
         // The layout helps distinguish two panels with the same resolution.
-        string location = primary ? "Main display" :
-            right <= 0 ? "Left of main display" :
-            left >= mainWidth ? "Right of main display" :
-            bottom <= 0 ? "Above main display" : "Below main display";
-        return new(new(CaptureKind.Monitor, handle, 0, label, false), label, $"{right - left} × {bottom - top}   ·   {location}");
+        string location = monitor.Primary ? "Main display" :
+            monitor.Right <= 0 ? "Left of main display" :
+            monitor.Left >= mainWidth ? "Right of main display" :
+            monitor.Bottom <= 0 ? "Above main display" : "Below main display";
+        return new(new(CaptureKind.Monitor, monitor.Handle, 0, label, false), label,
+            $"{monitor.Width} × {monitor.Height}   ·   {location}");
     }
 
     internal static CaptureChoice Window(nint handle, uint pid, string app, string caption)
@@ -45,22 +46,15 @@ internal static class CaptureSources
 
     private static IReadOnlyList<CaptureChoice> Displays()
     {
-        var choices = new List<CaptureChoice>();
-        const int screenWidth = 0;
-        int mainWidth = GetSystemMetrics(screenWidth);
-        EnumDisplayMonitors(0, 0, (monitor, _, _, _) =>
+        var monitors = DisplayMonitor.Enumerate();
+        int mainWidth = monitors.FirstOrDefault(m => m.Primary)?.Width ?? 0;
+        var choices = new List<CaptureChoice>(monitors.Count);
+        foreach (var monitor in monitors)
         {
-            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-            if (!GetMonitorInfoW(monitor, ref info)) return true;
-            var bounds = info.Bounds;
-            if (bounds.Right <= bounds.Left || bounds.Bottom <= bounds.Top) return true;
-            bool primary = (info.Flags & 1) != 0;
-            var choice = CaptureChoice.Display(monitor, info.Device, choices.Count + 1, primary,
-                bounds.Left, bounds.Top, bounds.Right, bounds.Bottom, mainWidth);
-            if (primary) choices.Insert(0, choice);
+            var choice = CaptureChoice.Display(monitor, choices.Count + 1, mainWidth);
+            if (monitor.Primary) choices.Insert(0, choice);
             else choices.Add(choice);
-            return true;
-        }, 0);
+        }
         return choices;
     }
 
@@ -114,21 +108,8 @@ internal static class CaptureSources
     [StructLayout(LayoutKind.Sequential)]
     private struct Rect { public int Left, Top, Right, Bottom; }
 
-    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public Rect Bounds, Work;
-        public int Flags;
-        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string Device;
-    }
-
-    private delegate bool MonitorCallback(nint monitor, nint dc, nint bounds, nint data);
     private delegate bool WindowCallback(nint window, nint data);
 
-    [DllImport("user32")] private static extern bool EnumDisplayMonitors(nint dc, nint clip, MonitorCallback callback, nint data);
-    [DllImport("user32")] private static extern int GetSystemMetrics(int index);
-    [DllImport("user32", ExactSpelling = true)] private static extern bool GetMonitorInfoW(nint monitor, ref MonitorInfo info);
     [DllImport("user32")] private static extern bool EnumWindows(WindowCallback callback, nint data);
     [DllImport("user32")] private static extern nint GetShellWindow();
     [DllImport("user32")] private static extern bool IsWindowVisible(nint window);

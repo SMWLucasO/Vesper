@@ -7,16 +7,19 @@ public sealed class DesktopLayout
 {
     public sealed record Output(string Device, string Id, string Name, bool Wireless, int X, int Y, int Width, int Height)
     {
+        internal int Right => X + Width;
         public bool Primary => X == 0 && Y == 0;
     }
+
+    private readonly Output? wirelessPath;
+    private readonly Output? virtualPath;
 
     internal IReadOnlyList<Output> Outputs { get; }
     public WirelessDisplay? Wireless { get; }
     public bool MultipleWireless { get; }
     public string? VirtualDevice { get; }
-    private Output? VirtualPath => VirtualDevice == null ? null : Outputs.FirstOrDefault(o => o.Device == VirtualDevice);
-    public bool VirtualAttached => VirtualPath != null;
-    public bool VirtualNeedsSetup => VirtualPath is { } path && (path.Primary || !IsIndependent(path));
+    public bool VirtualAttached => virtualPath != null;
+    public bool VirtualNeedsSetup { get; }
     public bool MultipleVirtual { get; }
 
     internal DesktopLayout(IReadOnlyList<Output> outputs, IReadOnlyList<string> virtualDevices)
@@ -25,33 +28,46 @@ public sealed class DesktopLayout
         var receivers = outputs.Where(o => o.Wireless).ToArray();
         MultipleWireless = receivers.Length > 1;
         if (receivers is [var receiver])
-            Wireless = new(receiver.Id, receiver.Name, outputs.Count > 1 && IsIndependent(receiver));
+        {
+            wirelessPath = receiver;
+            Wireless = new(receiver.Id, receiver.Name, outputs.Count > 1 && IsIndependent(outputs, receiver));
+        }
 
         MultipleVirtual = virtualDevices.Count > 1;
-        VirtualDevice = virtualDevices.Count == 1 ? virtualDevices[0] : null;
+        if (virtualDevices is [var device])
+        {
+            VirtualDevice = device;
+            virtualPath = outputs.FirstOrDefault(o => o.Device == device);
+            VirtualNeedsSetup = virtualPath != null && (virtualPath.Primary || !IsIndependent(outputs, virtualPath));
+        }
     }
 
     // Cloned paths may use different GDI device names. Compare desktop positions too.
-    private bool IsIndependent(Output source) =>
-        Outputs.Count(o => o.Device == source.Device || (o.X == source.X && o.Y == source.Y)) == 1;
+    private static bool IsIndependent(IReadOnlyList<Output> outputs, Output source) =>
+        outputs.Count(o => o.Device == source.Device || (o.X == source.X && o.Y == source.Y)) == 1;
 
     // Bind a preview to the original display path. Coordinates alone can be
     // reused by another monitor after a disconnect or a layout change.
     public Output? PreviewFor(WirelessDisplay tv) =>
-        Wireless is { Extended: true } connected && connected.Id == tv.Id
-            ? Outputs.Single(o => o.Wireless) : null;
+        Wireless is { Extended: true } connected && connected.Id == tv.Id ? wirelessPath : null;
 
     public Output? PreviewFor(CaptureTarget selection)
     {
         if (selection.Kind == CaptureKind.ExtendedDesktop)
-            return selection.VirtualDevice == VirtualDevice && !VirtualNeedsSetup ? VirtualPath : null;
-        if (selection.Kind != CaptureKind.Monitor || selection.Handle == 0) return null;
-        return Outputs.FirstOrDefault(o => IsIndependent(o) &&
-            WindowsDisplays.MatchesMonitor(selection.Handle, o.Device, allowPrimary: true));
+            return selection.VirtualDevice == VirtualDevice && !VirtualNeedsSetup ? virtualPath : null;
+        if (selection.Kind != CaptureKind.Monitor || DisplayMonitor.FromHandle(selection.Handle) is not { } monitor)
+            return null;
+        var output = Outputs.FirstOrDefault(o => o.Device == monitor.Device);
+        return output != null && CanPreview(output) ? output : null;
     }
 
-    public bool CanPreview(Output source) =>
-        Outputs.Contains(source) && IsIndependent(source) && source.Width > 0 && source.Height > 0;
+    public bool CanPreview(Output source) => CanPreview(Outputs, source);
+
+    // Check the live paths before each frame without scanning installed and inactive adapters.
+    public static bool IsPreviewCurrent(Output source) => CanPreview(WindowsDisplays.ReadActive(), source);
+
+    private static bool CanPreview(IReadOnlyList<Output> outputs, Output source) =>
+        source.Width > 0 && source.Height > 0 && outputs.Contains(source) && IsIndependent(outputs, source);
 
     internal Output? VirtualOutput(string expected)
     {
@@ -59,7 +75,7 @@ public sealed class DesktopLayout
             throw new IOException("The virtual display changed. Open Extend and select it again.");
         if (VirtualNeedsSetup)
             throw new IOException("Set the virtual display to Extend and keep a physical screen as your main display in Windows.");
-        return VirtualPath;
+        return virtualPath;
     }
 
     internal void ValidateWirelessChange(string expected)

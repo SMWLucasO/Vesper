@@ -11,8 +11,8 @@ internal static class CaptureChecks
     // click Start sharing or run the encoder with these synthetic targets.
     public static void Verify(MainWindow main, Video local, Action<string> render, Action<UIElement, int, int, string> save)
     {
-        var first = CaptureChoice.Display(101, @"\\.\DISPLAY1", 2, true, 0, 0, 3840, 2160, 3840);
-        var second = CaptureChoice.Display(202, @"\\.\DISPLAY2", 1, false, -2560, 120, 0, 1560, 3840);
+        var first = CaptureChoice.Display(new(101, @"\\.\DISPLAY1", true, 0, 0, 3840, 2160), 2, 3840);
+        var second = CaptureChoice.Display(new(202, @"\\.\DISPLAY2", false, -2560, 120, 0, 1560), 1, 3840);
         if (second.Name != "Display 2" || !second.Detail.Contains("2560 × 1440") || !second.Detail.Contains("Left"))
             throw new InvalidOperationException("Secondary display numbering or negative bounds were misinterpreted.");
         var film = CaptureChoice.Window(303, 52, "Player", "Hidden document title – Player");
@@ -30,8 +30,8 @@ internal static class CaptureChecks
         if (!CaptureSources.IsAppWindow(0, "Fullscreen") || CaptureSources.IsAppWindow(0x80, "Tooltip") ||
             CaptureSources.IsAppWindow(0, "Shell_TrayWnd") || string.IsNullOrWhiteSpace(game.Name))
             throw new InvalidOperationException("Fullscreen/shell window filtering failed.");
-        var status = new ExtensionStatus();
-        var picker = new CapturePicker(List, inspect: () => status);
+        var desktop = new ExtensionChecks();
+        var picker = new CapturePicker(List, inspect: desktop.Read);
         void Draw(string name, int? height = null) =>
             save((UIElement)picker.Content, (int)picker.Width, height ?? (int)picker.Height, name);
 
@@ -66,35 +66,7 @@ internal static class CaptureChecks
             throw new InvalidOperationException("A vanished source remained selected.");
         Draw("windows-empty", 390);
 
-        picker.Extend.IsChecked = true;
-        Draw("extend");
-        if (picker.Selection != null || picker.Sources.Items.Count != 0 || picker.Audio.Visibility != Visibility.Collapsed ||
-            picker.Confirm.Content as string != "Open Windows Cast" || picker.Extension.Visibility != Visibility.Visible)
-            throw new InvalidOperationException("The Extend tab must never begin capturing the current display.");
-        status = new(new("tv", "Living room TV", false));
-        picker.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        if (picker.Confirm.Content as string != "Extend desktop")
-            throw new InvalidOperationException("A mirrored display should offer Extend.");
-        status = new(new("tv", "Living room TV", true));
-        picker.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Draw("extend-connected", 390);
-        if (!picker.ExtensionText.Text.Contains("extended") || picker.Selection != null ||
-            picker.Confirm.Content as string != "Show preview")
-            throw new InvalidOperationException("A wireless desktop should not select a Vesper video source.");
-
-        picker.SwitchRoute.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Draw("extend-setup");
-        if (picker.Selection != null || picker.Confirm.Content as string != "Get driver on GitHub")
-            throw new InvalidOperationException("Show setup before enabling virtual capture.");
-        status = new(Device: @"\\.\DISPLAY3");
-        picker.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        Draw("extend-virtual");
-        if (picker.Selection is not { Kind: CaptureKind.ExtendedDesktop, IncludeAudio: false, Handle: 0 } extension)
-            throw new InvalidOperationException("Selecting virtual output should defer creation and start muted.");
-        status = status with { NeedsSetup = true };
-        picker.RefreshButton.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-        if (picker.Selection != null || picker.Confirm.Content as string != "Display settings")
-            throw new InvalidOperationException("Never offer to share a mirrored virtual display.");
+        var extension = desktop.Verify(picker, Draw);
         main.SelectVideo(Video.FromCapture(extension));
         render("extended-ready");
         main.BeginPlayback(restart: false);

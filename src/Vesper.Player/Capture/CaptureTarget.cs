@@ -55,30 +55,15 @@ public sealed record CaptureTarget(CaptureKind Kind, nint Handle, uint ProcessId
             if (starting && IsIconic(Handle))
                 throw new IOException("Restore the selected window before sharing it.");
         }
-        else if (VirtualDevice != null)
-        {
-            if (!WindowsDisplays.MatchesMonitor(Handle, VirtualDevice))
-                throw new IOException("The virtual display changed. Choose Extend again.");
-        }
         else
         {
-            var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
-            if (!GetMonitorInfoW(Handle, ref info))
+            var monitor = DisplayMonitor.FromHandle(Handle);
+            if (monitor == null)
                 throw new IOException("That display is no longer connected. Choose a screen again.");
+            if (VirtualDevice != null && (monitor.Primary || monitor.Device != VirtualDevice))
+                throw new IOException("The virtual display changed. Choose Extend again.");
         }
     }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct MonitorInfo
-    {
-        public int Size;
-        public int Left, Top, Right, Bottom;
-        public int WorkLeft, WorkTop, WorkRight, WorkBottom;
-        public uint Flags;
-    }
-
-    [DllImport("user32.dll")]
-    private static extern bool GetMonitorInfoW(nint monitor, ref MonitorInfo info);
 
     [DllImport("user32.dll")]
     private static extern uint GetWindowThreadProcessId(nint window, out uint processId);

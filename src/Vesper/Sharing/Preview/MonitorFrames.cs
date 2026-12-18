@@ -12,23 +12,29 @@ internal static class MonitorFrames
 
     public static (int Width, int Height) Fit(int width, int height)
     {
-        if (width <= 0 || height <= 0) throw new ArgumentOutOfRangeException(nameof(width));
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
         double scale = Math.Min(1, Math.Min(640d / width, 480d / height));
         return (Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
     }
 
+    public static Task RunAsync(DesktopLayout.Output source, Action<ThumbnailBuffer, Pointer?> paint, CancellationToken ct) =>
+        Task.Factory.StartNew(() => Run(source, paint, ct), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
     // CreateDC belongs to its creating thread. Release every GDI object on
     // that same worker, including when a display disappears during capture.
-    public static void Run(DesktopLayout.Output source, Action<ThumbnailBuffer, Pointer?> paint, CancellationToken ct)
+    private static void Run(DesktopLayout.Output source, Action<ThumbnailBuffer, Pointer?> paint, CancellationToken ct)
     {
         ct.ThrowIfCancellationRequested();
         nint previous = SetThreadDpiAwarenessContext(-4); // Per-monitor aware v2
         nint screen = 0;
         try
         {
-            if (string.IsNullOrWhiteSpace(source.Device) || !DesktopLayout.Read().CanPreview(source)) return;
+            if (string.IsNullOrWhiteSpace(source.Device) || !DesktopLayout.IsPreviewCurrent(source)) return;
             screen = CreateDCW(source.Device, source.Device, 0, 0);
-            if (screen == 0 || GetDeviceCaps(screen, 8) != source.Width || GetDeviceCaps(screen, 10) != source.Height)
+            const int horizontalResolution = 8, verticalResolution = 10;
+            if (screen == 0 || GetDeviceCaps(screen, horizontalResolution) != source.Width ||
+                GetDeviceCaps(screen, verticalResolution) != source.Height)
                 throw new IOException("Windows couldn’t open this display for preview.");
 
             var (width, height) = Fit(source.Width, source.Height);
@@ -36,7 +42,7 @@ internal static class MonitorFrames
             while (!ct.IsCancellationRequested)
             {
                 long start = Stopwatch.GetTimestamp();
-                if (!DesktopLayout.Read().CanPreview(source)) return;
+                if (!DesktopLayout.IsPreviewCurrent(source)) return;
                 frame.ScaleFrom(screen, source.Width, source.Height);
                 ct.ThrowIfCancellationRequested();
                 paint(frame, PointerPosition(source));

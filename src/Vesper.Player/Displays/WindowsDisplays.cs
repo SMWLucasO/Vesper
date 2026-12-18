@@ -9,7 +9,9 @@ internal sealed partial class WindowsDisplays : IDesktopDisplays
     private const uint ActivePaths = 2;
     private const uint Miracast = 15;
 
-    public DesktopLayout Read()
+    public DesktopLayout Read() => new(ReadActive(), VirtualDevices());
+
+    internal static IReadOnlyList<DesktopLayout.Output> ReadActive()
     {
         if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException("Extending the desktop requires Windows.");
         // Hot-plug can change array sizes between these calls.
@@ -22,29 +24,35 @@ internal sealed partial class WindowsDisplays : IDesktopDisplays
             int result = QueryDisplayConfig(ActivePaths, ref pathCount, paths, ref modeCount, modes, 0);
             if (result == insufficientBuffer) continue;
             Check(result);
-            var active = new List<DesktopLayout.Output>();
-            for (int i = 0; i < pathCount; i++)
+            var active = new DesktopLayout.Output[pathCount];
+            for (int i = 0; i < active.Length; i++)
             {
-                var path = paths[i];
-                if (path.Source.ModeIndex >= modeCount || modes[path.Source.ModeIndex].Type != 1)
+                const uint sourceMode = 1;
+                uint index = paths[i].Source.ModeIndex;
+                if (index >= modeCount || modes[index].Type != sourceMode)
                     throw new IOException("Windows is changing displays. Refresh in a moment.");
-                var mode = modes[path.Source.ModeIndex];
-                var source = new SourceName { Header = Header.For<SourceName>(1, path.Source) };
-                Check(DisplayConfigGetDeviceInfo(ref source));
-
-                // A Miracast dongle can report HDMI as the sink technology.
-                var connector = new BaseType { Header = Header.For<BaseType>(6, path.Target) };
-                bool wireless = path.Technology == Miracast ||
-                    (DisplayConfigGetDeviceInfo(ref connector) == 0 && connector.Technology == Miracast);
-                var target = new TargetName { Header = Header.For<TargetName>(2, path.Target) };
-                bool named = DisplayConfigGetDeviceInfo(ref target) == 0;
-                string name = named && !string.IsNullOrWhiteSpace(target.Name) ? target.Name : "Wireless display";
-                string id = $"{path.Target.Adapter.High}:{path.Target.Adapter.Low}:{path.Target.Id}:{target.Path}";
-                active.Add(new(source.Device, id, name, wireless, mode.X, mode.Y, mode.Width, mode.Height));
+                active[i] = ReadOutput(paths[i], modes[index]);
             }
-            return new(active, VirtualDevices());
+            return active;
         }
         throw new IOException("Windows is changing displays. Refresh in a moment.");
+    }
+
+    private static DesktopLayout.Output ReadOutput(DisplayPath path, Mode mode)
+    {
+        const uint getSourceName = 1, getTargetName = 2, getBaseType = 6;
+        var source = new SourceName { Header = Header.For<SourceName>(getSourceName, path.Source) };
+        Check(DisplayConfigGetDeviceInfo(ref source));
+
+        // A Miracast dongle can report HDMI as the sink technology.
+        var connector = new BaseType { Header = Header.For<BaseType>(getBaseType, path.Target) };
+        bool wireless = path.Technology == Miracast ||
+            (DisplayConfigGetDeviceInfo(ref connector) == 0 && connector.Technology == Miracast);
+        var target = new TargetName { Header = Header.For<TargetName>(getTargetName, path.Target) };
+        bool named = DisplayConfigGetDeviceInfo(ref target) == 0;
+        string name = named && !string.IsNullOrWhiteSpace(target.Name) ? target.Name : "Wireless display";
+        string id = $"{path.Target.Adapter.High}:{path.Target.Adapter.Low}:{path.Target.Id}:{target.Path}";
+        return new(source.Device, id, name, wireless, mode.X, mode.Y, mode.Width, mode.Height);
     }
 
     internal static void ExtendWireless()

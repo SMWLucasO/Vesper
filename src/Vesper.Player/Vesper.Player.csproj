@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <InternalsVisibleTo Include="Vesper.Tests" />
+    <InternalsVisibleTo Include="UiSmoke" />
     <ProjectReference Include="../Vesper.Core/Vesper.Core.csproj" />
     <ProjectReference Include="../Vesper.Server/Vesper.Server.csproj" />
   </ItemGroup>

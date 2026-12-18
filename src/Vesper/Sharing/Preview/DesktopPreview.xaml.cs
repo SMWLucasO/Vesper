@@ -38,26 +38,22 @@ public partial class DesktopPreview : Window
         Top = Math.Max(area.Top, area.Bottom - Height - 20);
     }
 
-    protected override void OnSourceInitialized(EventArgs e)
+    protected override async void OnSourceInitialized(EventArgs e)
     {
         base.OnSourceInitialized(e);
         // Keep the floating preview out of capture when it crosses the source.
         const uint excludeFromCapture = 0x11;
         SetWindowDisplayAffinity(new WindowInteropHelper(this).Handle, excludeFromCapture);
-        StartPreview();
-    }
 
-    private async void StartPreview()
-    {
         var token = lifetime.Token;
         try
         {
-            await Task.Factory.StartNew(() => MonitorFrames.Run(source, (frame, cursor) =>
+            await MonitorFrames.RunAsync(source, (frame, cursor) =>
             {
                 // Wait for this copy before reusing the DIB. A busy dispatcher
                 // slows the preview instead of accumulating queued frames.
                 Dispatcher.Invoke(() => Paint(frame, cursor), DispatcherPriority.Background, token);
-            }, token), token, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            }, token);
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or ExternalException or ArgumentException)

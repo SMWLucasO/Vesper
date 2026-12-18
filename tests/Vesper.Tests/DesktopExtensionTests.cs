@@ -105,6 +105,56 @@ public sealed class DesktopExtensionTests
         Assert.Equal(0, displays.DetachCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CannotSwitchOutputsWhileWaitingForMonitorHandle(bool alreadyAttached)
+    {
+        var displays = new Displays { Connected = alreadyAttached ? Virtual : null };
+        displays.Resolve = output =>
+        {
+            if (output.Id != Virtual.Id) return 5678;
+            displays.Connected = Virtual with { Id = "replacement" };
+            return 0;
+        };
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false), CancellationToken.None));
+        Assert.Equal(0, displays.DetachCount);
+    }
+
+    [Fact]
+    public async Task RejectsAHandleReturnedAfterOutputReplacement()
+    {
+        var displays = new Displays();
+        displays.Resolve = _ =>
+        {
+            displays.Connected = Virtual with { Id = "replacement" };
+            return 2345;
+        };
+
+        await Assert.ThrowsAsync<IOException>(() =>
+            DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false), CancellationToken.None));
+        Assert.Equal(0, displays.DetachCount);
+    }
+
+    [Fact]
+    public async Task CancelDuringMonitorLookupPreservesReplacement()
+    {
+        using var stop = new CancellationTokenSource();
+        var displays = new Displays();
+        displays.Resolve = _ =>
+        {
+            displays.Connected = Virtual with { Id = "replacement" };
+            stop.Cancel();
+            return 0;
+        };
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false), stop.Token));
+        Assert.Equal(0, displays.DetachCount);
+    }
+
     [Fact]
     public async Task BecomingPrimaryStopsCaptureWithoutDisconnectingTheMainScreen()
     {
@@ -158,7 +208,9 @@ public sealed class DesktopExtensionTests
             OnAttach?.Invoke();
         }
 
-        public nint Monitor(Output output) => output == Virtual ? 2345 : 0;
+        public Func<Output, nint> Resolve { get; set; } = output => output == Virtual ? 2345 : 0;
+        public nint Monitor(Output output) => Resolve(output);
+
         public void Detach(string device)
         {
             Assert.Equal(Device, device);
