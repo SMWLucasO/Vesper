@@ -2,6 +2,8 @@
 
 [Vesper](../README.md) · [Playback guide](Playback.md) · [Hisense test results](Hisense-streaming.md)
 
+For a fresh checkout, follow the [maintainer handoff](Handoff.md) to build the current app with its media tools and check what still needs hardware testing.
+
 ## Where to make a change
 
 | Area | Start here | Responsibility |
@@ -101,6 +103,8 @@ dotnet run -c Release --project tests/ReceiverCheck -- dlna <receiver-ip> <file-
 ```
 
 ### Long movie test
+
+The test paths below refer to local files. A fresh clone contains no films. Use your own authorized copy or substitute a suitable long movie and adjust the paths.
 
 The local fixture in `artifacts/films` comes from [Wikimedia Commons’ public-domain edition of Nosferatu](https://commons.wikimedia.org/wiki/File%3ANosferatu_%281922%2C_English_titles_1947%29.webm). F. W. Murnau directed the 1922 film. This 1:24:20 edition has English intertitles from 1947 and no soundtrack. The downloaded WebM matches the source SHA-1 `4d78cee99f7e9b1576e4d72bd28af58875251e12`. The MP4 uses H.264 and a silent AAC track to exercise both decoders. Neither file is part of the executable.
 

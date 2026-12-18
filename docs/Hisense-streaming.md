@@ -69,6 +69,14 @@ This run covers the whole 21:53 clip. It includes a one-second interval near 15:
 
 The [README chart](images/wireless-4k.svg) uses 129 complete ten-second intervals from the PC's TCP sender. For each interval, the change in `tcp_sent_bytes` is multiplied by eight and divided by elapsed seconds and one million. The plotted rates span 10.11 to 34.09 Mbps. The clock on this chart starts at the first available socket sample, roughly two seconds after launch. The final partial interval is omitted. Transfers can finish ahead of the TV clock. These rates describe data sent by the PC, including retransmissions. They cannot tell us the size of the TV's buffer.
 
+### Partial run with a feature-length 4K file
+
+On 17 December 2026 a second trace covered part of an 87 minute 26.6 second MP4. FFprobe reported 3840 × 2160 HEVC at 25 fps, AAC audio and 23.73 Mbps average bitrate. The file was 15,562,142,334 bytes. The local trace `playback-20261217-184607824.csv` recorded one GET from byte zero for that length.
+
+The last reported playback position was **23:09**. The [trace watcher](../tests/Watch-Playback.ps1) found 717 playing reports, 73 missed reports, a longest gap of 21.182 seconds and no repeated clock lasting five seconds or more. Stalls could have occurred during the gaps. The trace ended before the film did. A continuous hour on the physical TV remains to be verified.
+
+For a repeat run, use an authorized 4K movie longer than an hour, record the playback mode and [start a new trace](#monitor-one-session). Check at least an hour of actual playback from the start, excluding pauses and seeks. Save the last clock, missed reports, gaps, reconnects and any visible or audible interruptions alongside the result. The original source files and raw traces are outside Git.
+
 ### Transport format negotiation
 
 [Hisense's specifications](https://it.hisense.com/prodotti/tv/tv-qled/TV-SET-50A72NQ-HSN/p/000000000020013327) list TS as a playback format. That alone doesn't tell a PC which HTTP type the remote player accepts. The [UPnP ConnectionManager specification, pages 12–13](https://openconnectivity.org/wp-content/uploads/2015/11/UPnP-av-ConnectionManager-v1-Service-20020625.pdf#page=12) describes matching the receiver's transport and content format. [Jellyfin's DLNA implementation](https://github.com/jellyfin/jellyfin-plugin-dlna/blob/master/src/Jellyfin.Plugin.Dlna/Profiles/Xml/LG%20Smart%20TV.xml#L79-L86) illustrates why the same TS container can require different MIME types on different TVs.
@@ -99,7 +107,7 @@ For recurring stalls even with a small copy, compare the same file and position 
 
 ## Monitor one session
 
-Playback logging is off by default. From the project directory, create an empty marker before pressing Play.
+Playback logging is off by default. Place an empty marker next to the executable you launched before pressing Play. The example uses a developer build in `dist`. For the [fresh clone build](Handoff.md#build-the-current-app), replace `dist` in both commands with the corresponding payload directory.
 
 ```powershell
 New-Item -ItemType File -Path dist/monitor-next-playback

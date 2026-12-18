@@ -92,6 +92,7 @@ To try the controls offline, open `docs/design/index.html` in your local copy an
 ## Explore Vesper
 
 - [Playback guide](docs/Playback.md) covers setup, seeking, audio, links and troubleshooting.
+- [Picking up Vesper on a new PC](docs/Handoff.md) covers rebuilding from a fresh clone, restoring optional devices and resuming development.
 - The [release guide](docs/Release.md) covers installation, upgrades and version tags.
 - [Building and testing](docs/Development.md) describes the streaming pipeline, optional tools and local test suite.
 - [Windows CI](https://github.com/SMWLucasO/Vesper/actions/workflows/ci.yml) includes test reports and native previews at three window sizes.
