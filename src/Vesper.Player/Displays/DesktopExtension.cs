@@ -15,6 +15,7 @@ internal sealed class DesktopExtension : IDisposable
     {
         this.displays = displays;
         device = selection.VirtualDevice ?? throw new ArgumentException("Choose a virtual display.", nameof(selection));
+        outputId = selection.VirtualOutputId;
         Target = selection;
     }
 
@@ -38,8 +39,7 @@ internal sealed class DesktopExtension : IDisposable
     {
         ct.ThrowIfCancellationRequested();
         var layout = displays.Read();
-        outputId = layout.VirtualOutput(device)?.Id;
-        if (outputId == null)
+        if (ReadCurrentOutput(layout) == null)
         {
             var edge = layout.Outputs.MaxBy(o => o.Right)
                 ?? throw new IOException("Connect your main display before extending the desktop.");
@@ -53,7 +53,7 @@ internal sealed class DesktopExtension : IDisposable
         for (int attempt = 0; attempt < MonitorAttempts; attempt++)
         {
             if (attempt > 0) await Task.Delay(MonitorRetryDelay, ct);
-            var output = ReadCurrentOutput();
+            var output = ReadCurrentOutput(displays.Read());
             ct.ThrowIfCancellationRequested();
             if (output == null) continue;
 
@@ -66,9 +66,9 @@ internal sealed class DesktopExtension : IDisposable
         throw new IOException("The virtual display did not appear. Choose Extend in Windows Display settings and try again.");
     }
 
-    private DesktopLayout.Output? ReadCurrentOutput()
+    private DesktopLayout.Output? ReadCurrentOutput(DesktopLayout layout)
     {
-        var output = displays.Read().VirtualOutput(device);
+        var output = layout.VirtualOutput(device);
         outputId ??= output?.Id;
         if (output?.Id != outputId)
             throw new IOException("The extended display changed. Sharing stopped.");
@@ -77,7 +77,7 @@ internal sealed class DesktopExtension : IDisposable
 
     internal void CheckHealth()
     {
-        var output = ReadCurrentOutput();
+        var output = ReadCurrentOutput(displays.Read());
         if (output == null || displays.Monitor(output) != Target.Handle)
             throw new IOException("The extended display changed. Sharing stopped.");
     }

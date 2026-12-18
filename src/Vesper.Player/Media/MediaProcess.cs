@@ -37,7 +37,7 @@ internal static class MediaProcess
         {
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            RedirectStandardInput = capture?.IncludeAudio == true,
+            RedirectStandardInput = capture?.UsesAudioPipe == true,
             CreateNoWindow = true,
             UseShellExecute = false,
             WorkingDirectory = AppContext.BaseDirectory
@@ -63,7 +63,7 @@ internal static class MediaProcess
             output = read(child.StandardOutput);
             if (audioStop != null)
             {
-                audio = CaptureAudio.PumpAsync(capture!.ProcessId, child.StandardInput.BaseStream, audioStop.Token, capture.Volume);
+                audio = CaptureAudio.PumpToEncoderAsync(capture!, child.StandardInput.BaseStream, audioStop.Token);
                 if (await Task.WhenAny(audio, output).ConfigureAwait(false) == audio && !child.HasExited)
                 {
                     await audio.ConfigureAwait(false);

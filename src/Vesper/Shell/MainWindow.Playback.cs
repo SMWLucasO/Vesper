@@ -23,12 +23,15 @@ public partial class MainWindow
     private bool receivedUpdate;
     private readonly Stopwatch captureClock = new();
 
-    // Keep the PC awake while streaming. Only screen sharing needs the display awake.
     [DllImport("kernel32.dll")]
     private static extern uint SetThreadExecutionState(uint flags);
     private const uint Continuous = 0x80000000;
     private const uint SystemRequired = 1;
     private const uint DisplayRequired = 2;
+
+    // ES_DISPLAY_REQUIRED is global. A virtual desktop must never request power for the physical panels.
+    internal static uint PlaybackRequirements(CaptureKind? kind) =>
+        Continuous | SystemRequired | (kind is CaptureKind.Monitor or CaptureKind.Window ? DisplayRequired : 0);
 
     private async void PlayClicked(object sender, RoutedEventArgs e)
     {
@@ -49,6 +52,8 @@ public partial class MainWindow
         playbackToken = request;
         ClearNotice();
         var startPosition = BeginPlayback(restart);
+        if (liveAudio != null && item.Capture is { } capture)
+            item = Video.FromCapture(capture with { LiveAudio = liveAudio });
         PlayingOn.Text = tv.Name;
         var progress = new Progress<string>(message =>
         {
@@ -64,7 +69,7 @@ public partial class MainWindow
             ServerStarted = trace == null ? null : trace.ObserveServer,
             Sampled = trace == null ? null : trace.Record
         };
-        SetThreadExecutionState(Continuous | SystemRequired | (IsCapture ? DisplayRequired : 0));
+        SetThreadExecutionState(PlaybackRequirements(item.Capture?.Kind));
         try
         {
             var provider = providers.Single(p => p.Kind == tv.Kind);
@@ -83,6 +88,8 @@ public partial class MainWindow
 
     internal TimeSpan? BeginPlayback(bool restart)
     {
+        if (video?.Capture is { } capture && OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
+            liveAudio = new LiveAudio(capture.IncludeAudio);
         SetPlayingView(true);
         receivedUpdate = false;
         if (IsCapture)
@@ -110,6 +117,15 @@ public partial class MainWindow
     internal void FinishPlayback(bool completed)
     {
         EndStreamPreview();
+        ClearDisplayAudio();
+        // Muting revokes the initial opt-in. Unmuting during playback only
+        // grants access to the current session.
+        if (liveAudio is { Enabled: false } && video?.Capture is { IncludeAudio: true } capture)
+        {
+            video = Video.FromCapture(capture with { IncludeAudio = false });
+            ShareDetails.IsChecked = false;
+        }
+        liveAudio = null;
         captureClock.Stop();
         LiveReadout.Visibility = Visibility.Collapsed;
         if (video?.IsPage == true)
@@ -138,13 +154,13 @@ public partial class MainWindow
         {
             ShareDetails.Visibility = idle;
             ShareDetails.IsEnabled = !playing;
-            string sound = video!.Capture! switch
+            LiveAudioToggle.Visibility = playing && liveAudio != null ? Visibility.Visible : Visibility.Collapsed;
+            if (playing) RefreshLiveAudio();
+            else
             {
-                { IncludeAudio: false } => "Audio off",
-                { Kind: CaptureKind.Window } => "App audio on",
-                _ => "All PC audio on"
-            };
-            VideoDetail.Text = playing ? $"{ShareFormat}   ·   {sound}" : ShareFormat;
+                VideoDetail.Text = ShareFormat;
+                RefreshSoundButton();
+            }
             ShareStage.Visibility = idle;
         }
         PlayState.Visibility = Controls.Visibility = NowPlaying.Visibility = active;
@@ -166,6 +182,11 @@ public partial class MainWindow
     private void UpdateStatus(PlayerUpdate update)
     {
         if (playbackToken is not { IsCancellationRequested: false }) return;
+        if (liveAudio is { Failed: true } && LiveAudioToggle.IsChecked == true)
+        {
+            RefreshLiveAudio();
+            Warn("Audio capture stopped. Check Windows playback, then turn audio sharing on again.");
+        }
         if (!receivedUpdate)
         {
             if (Devices.SelectedItem is Receiver device) preference.Remember(device.Id);
@@ -203,6 +224,9 @@ public partial class MainWindow
     internal void ShowPlaybackStatus(PlayerUpdate update)
     {
         receivedUpdate = true;
+        if (liveAudio is { Enabled: true } audio && video?.Capture?.AudioScope == CaptureAudioScope.ExtendedDisplay &&
+            audio.DisplayState != displayAudioState)
+            ShowDisplayAudio(audio.DisplayState);
         if (IsCapture)
         {
             PreviewButton.Visibility = video?.Capture?.Kind == CaptureKind.Window ? Visibility.Collapsed : Visibility.Visible;

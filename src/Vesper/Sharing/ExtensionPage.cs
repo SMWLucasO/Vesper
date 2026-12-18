@@ -6,7 +6,8 @@ namespace Vesper;
 internal sealed record ExtensionPage(string Title, string Description, string Note, ExtensionPage.Command Action)
 {
     internal abstract record Command(string Label);
-    internal sealed record SelectVirtual(string Device) : Command("Select extended screen");
+    internal sealed record SelectVirtual(string Device, string? OutputId)
+        : Command(OutputId == null ? "Use temporary screen" : "Select extended screen");
     internal sealed record ExtendWireless(string Id) : Command("Extend desktop");
     internal sealed record PreviewWireless(WirelessDisplay Display) : Command("Show preview");
     internal sealed record Link(string Label, string Destination, string Fallback) : Command(Label);
@@ -40,8 +41,13 @@ internal sealed record ExtensionPage(string Title, string Description, string No
                 "Your desktop is extended. Open a small live preview on this PC to see the other screen and your pointer.",
                 "The preview stays above other apps. Use Win + K to disconnect the TV.", new PreviewWireless(tv));
 
+        if (!layout.CanExtendWireless)
+            return new(tv.Name,
+                "In Display settings, select the TV and choose Extend desktop to this display.",
+                "This lets you leave the other monitors in their current layout.", DisplaySettings);
+
         return new(tv.Name, "Switch Windows to Extend so you can move windows to the TV and keep working on your PC.",
-            "This changes the layout of connected displays. Use Win + K to disconnect.", new ExtendWireless(tv.Id));
+            "Windows will switch from mirroring to extending. Use Win + K to disconnect.", new ExtendWireless(tv.Id));
     }
 
     internal static ExtensionPage ForVirtual(DesktopLayout layout)
@@ -61,11 +67,14 @@ internal sealed record ExtensionPage(string Title, string Description, string No
                 "Install Virtual Display Driver with the Virtual Driver Control app, then return here and refresh.",
                 "Optional third-party driver. Setup needs administrator access and can change your screen layout.", DriverReleases);
 
-        string description = layout.VirtualAttached
-            ? "Vesper will share the existing virtual screen. Keep it extended in Windows. It stays connected when sharing stops."
-            : "Start sharing to add a screen on the right of your desktop. Vesper disconnects it when you stop.";
-        return new("Extend with Vesper", description,
-            "A preview opens on this PC. Everything on the virtual screen is shared. PC audio starts off.",
-            new SelectVirtual(layout.VirtualDevice));
+        var select = new SelectVirtual(layout.VirtualDevice, layout.VirtualOutputId);
+        if (!layout.VirtualAttached)
+            return new("Use a temporary screen",
+                "Vesper adds a screen when you start sharing and removes it when you stop. Windows may wake other monitors.",
+                "To keep your layout, extend the virtual screen once in Display settings, then return here.", select);
+
+        return new("Extend with Vesper",
+            "Vesper shares only the existing virtual screen. It stays connected when sharing stops.",
+            "Your monitor layout stays the same. Optional audio follows apps on the extended screen.", select);
     }
 }

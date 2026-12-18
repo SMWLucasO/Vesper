@@ -63,33 +63,19 @@ internal static class CaptureSources
         var choices = new List<CaptureChoice>();
         var applications = new Dictionary<uint, string>();
         var text = new StringBuilder(512);
-        var shell = GetShellWindow();
-        EnumWindows((window, _) =>
+        IReadOnlyList<ApplicationWindow> windows;
+        try { windows = ApplicationWindow.Enumerate(); }
+        catch (System.IO.IOException) { return choices; }
+        foreach (var window in windows)
         {
-            const int extendedStyle = -20, cloaked = 14;
-            if (window == shell || !IsWindowVisible(window) || IsIconic(window) ||
-                GetWindowThreadProcessId(window, out uint pid) == 0 || pid == 0 || pid == Environment.ProcessId ||
-                !GetWindowRect(window, out var rect) || rect.Right <= rect.Left || rect.Bottom <= rect.Top ||
-                DwmGetWindowAttribute(window, cloaked, out int hidden, sizeof(int)) == 0 && hidden != 0)
-                return true;
-            if (GetClassNameW(window, text, text.Capacity) == 0) return true;
-            if (!IsAppWindow(GetWindowLongW(window, extendedStyle), text.ToString())) return true;
+            if (window.Minimized) continue;
+            uint pid = window.ProcessId;
             if (!applications.TryGetValue(pid, out string? app))
                 applications[pid] = app = ProcessName(pid);
-            int count = GetWindowTextW(window, text, text.Capacity);
-            choices.Add(CaptureChoice.Window(window, pid, app, count > 0 ? text.ToString() : ""));
-            return true;
-        }, 0);
+            int count = GetWindowTextW(window.Handle, text, text.Capacity);
+            choices.Add(CaptureChoice.Window(window.Handle, pid, app, count > 0 ? text.ToString() : ""));
+        }
         return choices;
-    }
-
-    // A fullscreen game or video can be borderless and have an empty caption.
-    // Do not require a title bar, a particular position or the foreground.
-    internal static bool IsAppWindow(int style, string className)
-    {
-        const int toolWindow = 0x80, appWindow = 0x40000, noActivate = 0x08000000;
-        return ((style & (toolWindow | noActivate)) == 0 || (style & appWindow) != 0)
-            && className is not ("Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Progman" or "WorkerW" or "#32768");
     }
 
     private static string ProcessName(uint pid)
@@ -105,19 +91,5 @@ internal static class CaptureSources
         }
     }
 
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Rect { public int Left, Top, Right, Bottom; }
-
-    private delegate bool WindowCallback(nint window, nint data);
-
-    [DllImport("user32")] private static extern bool EnumWindows(WindowCallback callback, nint data);
-    [DllImport("user32")] private static extern nint GetShellWindow();
-    [DllImport("user32")] private static extern bool IsWindowVisible(nint window);
-    [DllImport("user32")] private static extern bool IsIconic(nint window);
-    [DllImport("user32")] private static extern uint GetWindowThreadProcessId(nint window, out uint pid);
-    [DllImport("user32")] private static extern bool GetWindowRect(nint window, out Rect bounds);
-    [DllImport("user32", ExactSpelling = true)] private static extern int GetWindowLongW(nint window, int index);
-    [DllImport("user32", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern int GetClassNameW(nint window, StringBuilder name, int capacity);
     [DllImport("user32", CharSet = CharSet.Unicode, ExactSpelling = true)] private static extern int GetWindowTextW(nint window, StringBuilder title, int capacity);
-    [DllImport("dwmapi")] private static extern int DwmGetWindowAttribute(nint window, int attribute, out int value, int size);
 }

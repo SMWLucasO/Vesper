@@ -18,9 +18,14 @@ public sealed class DesktopLayout
     public WirelessDisplay? Wireless { get; }
     public bool MultipleWireless { get; }
     public string? VirtualDevice { get; }
+    public string? VirtualOutputId => virtualPath?.Id;
     public bool VirtualAttached => virtualPath != null;
     public bool VirtualNeedsSetup { get; }
     public bool MultipleVirtual { get; }
+
+    // Windows' global Extend preset is only appropriate for one PC screen and its mirrored TV.
+    public bool CanExtendWireless => Wireless is { Extended: false } && Outputs.Count == 2 &&
+        Outputs.Any(o => !o.Wireless && o.Primary);
 
     internal DesktopLayout(IReadOnlyList<Output> outputs, IReadOnlyList<string> virtualDevices)
     {
@@ -54,7 +59,11 @@ public sealed class DesktopLayout
     public Output? PreviewFor(CaptureTarget selection)
     {
         if (selection.Kind == CaptureKind.ExtendedDesktop)
-            return selection.VirtualDevice == VirtualDevice && !VirtualNeedsSetup ? virtualPath : null;
+        {
+            if (selection.VirtualDevice != VirtualDevice || VirtualNeedsSetup) return null;
+            if (selection.VirtualOutputId is { } id && id != VirtualOutputId) return null;
+            return virtualPath;
+        }
         if (selection.Kind != CaptureKind.Monitor || DisplayMonitor.FromHandle(selection.Handle) is not { } monitor)
             return null;
         var output = Outputs.FirstOrDefault(o => o.Device == monitor.Device);
@@ -65,6 +74,14 @@ public sealed class DesktopLayout
 
     // Check the live paths before each frame without scanning installed and inactive adapters.
     public static bool IsPreviewCurrent(Output source) => CanPreview(WindowsDisplays.ReadActive(), source);
+
+    // Synthetic touch is relative to the upper-left of the virtual desktop. A monitor
+    // above or to the left of the primary moves that origin away from (0, 0).
+    public static (int X, int Y)? PreviewInputOrigin(Output source) =>
+        PreviewInputOrigin(WindowsDisplays.ReadActive(), source);
+
+    internal static (int X, int Y)? PreviewInputOrigin(IReadOnlyList<Output> outputs, Output source) =>
+        CanPreview(outputs, source) ? (outputs.Min(o => o.X), outputs.Min(o => o.Y)) : null;
 
     private static bool CanPreview(IReadOnlyList<Output> outputs, Output source) =>
         source.Width > 0 && source.Height > 0 && outputs.Contains(source) && IsIndependent(outputs, source);
@@ -82,10 +99,7 @@ public sealed class DesktopLayout
     {
         if (Wireless?.Id != expected || Wireless.Extended)
             throw new IOException("The wireless connection changed. Refresh and check the display.");
-        // Windows' Extend command applies to the whole desktop. Preserve existing
-        // physical mirror groups and let the user arrange those in Settings.
-        var local = Outputs.Where(o => !o.Wireless).ToArray();
-        if (local.Length == 0 || local.DistinctBy(o => (o.X, o.Y)).Count() != local.Length)
+        if (!CanExtendWireless)
             throw new IOException("Use Windows Display settings to extend just the TV and keep your other displays as they are.");
     }
 

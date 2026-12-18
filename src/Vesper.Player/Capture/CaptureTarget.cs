@@ -3,6 +3,7 @@ using System.Runtime.InteropServices;
 namespace Vesper.Player;
 
 public enum CaptureKind { Monitor, Window, ExtendedDesktop }
+public enum CaptureAudioScope { Computer, Application, ExtendedDisplay }
 
 /// <summary>Live gain for playback sound in this selection. Zero leaves PCM unchanged.</summary>
 public sealed class CaptureVolume
@@ -22,13 +23,27 @@ public sealed record CaptureTarget(CaptureKind Kind, nint Handle, uint ProcessId
 {
     // Record copies made when toggling IncludeAudio retain the same live control.
     public CaptureVolume Volume { get; } = new();
+    public LiveAudio? LiveAudio { get; init; }
+    // DesktopExtension resolves the virtual screen to a monitor handle for video.
+    // Its audio must retain the narrower scope after that conversion.
+    public CaptureAudioScope AudioScope => Kind == CaptureKind.ExtendedDesktop || VirtualDevice != null
+        ? CaptureAudioScope.ExtendedDisplay
+        : Kind == CaptureKind.Window ? CaptureAudioScope.Application : CaptureAudioScope.Computer;
+
+    internal bool UsesAudioPipe => IncludeAudio || LiveAudio != null;
 
     internal string? VirtualDevice { get; private init; }
+    internal string? VirtualOutputId { get; private init; }
 
     // The device is resolved only on Start sharing. A pending selection must
     // never reach FFmpeg, where a zero handle could select a physical monitor.
-    public static CaptureTarget Extend(string device, bool audio) =>
-        new(CaptureKind.ExtendedDesktop, 0, 0, "Extended desktop", audio) { VirtualDevice = device };
+    // A selected active output is read-only. Only a temporary screen can be attached at startup.
+    public static CaptureTarget Extend(string device, bool audio, string? outputId = null) =>
+        new(CaptureKind.ExtendedDesktop, 0, 0, "Extended desktop", audio)
+        {
+            VirtualDevice = device,
+            VirtualOutputId = outputId
+        };
 
     internal void Validate(bool allowPending = false)
     {

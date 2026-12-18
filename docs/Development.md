@@ -12,6 +12,7 @@
 | Playback | [Mode rules](../src/Vesper.Player/Playback/PlaybackMode.cs), [session](../src/Vesper.Player/Playback/Playback.cs) and [controller](../src/Vesper.Player/Playback/PlaybackController.cs) | The picker and startup use the same compatibility rules. Startup owns pending resources until it hands the session to the controller. |
 | Media | [Tool runner](../src/Vesper.Player/Media/MediaProcess.cs), [capture](../src/Vesper.Player/Capture/CaptureEncoder.cs) and [adaptive encoding](../src/Vesper.Player/Streaming/AdaptiveEncoder.cs) | Encoders choose arguments. The runner owns process lifetime, cancellation and pipes. |
 | Extended desktops | [Display layout](../src/Vesper.Player/Displays/DesktopLayout.cs), [virtual display session](../src/Vesper.Player/Displays/DesktopExtension.cs) and [Extend tab](../src/Vesper/Sharing/CapturePicker.Extend.cs) | Windows handles Miracast. DLNA and Cast resolve a virtual output into a monitor handle only at playback startup. |
+| Screen audio | [Window selection](../src/Vesper.Player/Capture/DisplayAudioSelection.cs), [playback sessions](../src/Vesper.Player/Capture/PlaybackSessions.cs) and [output routing](../src/Vesper.Player/Capture/DisplayAudioRouter.cs) | On Windows 11 with VB-CABLE, check the actual output of each app tree before including it. Isolate Windows' internal per-app audio settings behind `IAppAudioPolicy`. |
 | Delivery | [HTTP server](../src/Vesper.Server/MediaServer.cs) and [transfer tracking](../src/Vesper.Server/Transport/TransferTracker.cs) | A new range request can supersede an earlier one. Only the newest request can trigger interrupted playback recovery. |
 
 ## Implementation
@@ -68,14 +69,17 @@ dotnet run -c Release --project tests/UiSmoke -- --verify artifacts/TV-check.mp4
 dotnet run -c Release --project tests/UiSmoke -- artifacts/preview
 ```
 
+The display audio tests simulate window placement, shared browser processes, application exits and changes to a stereo mix. They use generated samples and do not capture desktop audio. The live audio switch keeps the same encoder and receiver connection while app windows move.
+
 Setting `VESPER_SCREEN_FFMPEG` enables an audio test that sends generated stereo tones through the screen encoder and decodes the resulting AAC from MPEG-TS in memory. It checks gain and limiting without using any sound devices. To read a DLNA TV's volume and mute state without starting or interrupting playback, run `dotnet run -c Release --project tests/ReceiverCheck -- dlna <receiver-ip> --audio`.
 
-The optional Windows capture check opens its own small test window. It sends only that window through the local media server to an FFmpeg decoder on loopback. Use a compatible FFmpeg on PATH or put `ffmpeg-screen.exe` next to the test executable. The test checks decoded colors, motion, frame cadence, audio samples and timestamp drift. The timing starts when WPF requests a color change and ends when the decoder returns the changed pixels. The TV can add its own delay. The sound checks capture only the silent test process tree. Use `--pattern` alone to open a three-minute test clock for manual selection in the player.
+The optional Windows capture check opens its own small test window. It sends only that window through the local media server to an FFmpeg decoder on loopback. Use a compatible FFmpeg on PATH or put `ffmpeg-screen.exe` next to the test executable. The test checks decoded colors, motion, frame cadence, audio samples and timestamp drift. The timing starts when WPF requests a color change and ends when the decoder returns the changed pixels. The TV can add its own delay. The sound checks capture only the silent test process tree. Use `--toggle-sound` to switch capture four times while checking the same continuous stream. Use `--pattern` alone to open a three-minute test clock for manual selection in the player.
 
 ```powershell
 dotnet run -c Release --project tests/CaptureCheck -- --static
 dotnet run -c Release --project tests/CaptureCheck -- --long --app-sound --close
 dotnet run -c Release --project tests/CaptureCheck -- --cast --app-sound
+dotnet run -c Release --project tests/CaptureCheck -- --toggle-sound
 ```
 
 The optional throughput check creates a real 5 GiB file in the temp directory, stalls the client, performs a second seek beyond 4 GiB, verifies the full transfer and removes the file. The result measures this PC and excludes Wi-Fi, Ethernet and receiver performance.

@@ -17,7 +17,7 @@ public partial class CapturePicker
     internal WirelessDisplay? WirelessPreview { get; private set; }
 
     private CaptureTarget? ExtensionSelection => page?.Action is ExtensionPage.SelectVirtual selection
-        ? CaptureTarget.Extend(selection.Device, audio: false) : null;
+        ? CaptureTarget.Extend(selection.Device, audio: false, outputId: selection.OutputId) : null;
 
     private void ChangeRoute(object sender, RoutedEventArgs e)
     {
@@ -83,7 +83,7 @@ public partial class CapturePicker
             previewWhenConnected = true;
             InspectDesktop(force: true);
             if (page?.Action is ExtensionPage.ExtendWireless)
-                ExtensionNote.Text = "Waiting for Windows. If the screen stays mirrored, press Win + P and choose Extend.";
+                ExtensionNote.Text = "Waiting for Windows. If the screen stays mirrored, select the TV in Display settings.";
         }
         catch (IOException ex) { ExtensionNote.Text = ex.Message; }
     }

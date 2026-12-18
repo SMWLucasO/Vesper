@@ -2,6 +2,7 @@ using System.IO;
 using System.Net;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using Vesper;
 using Vesper.Core;
@@ -58,7 +59,14 @@ internal static class SoundChecks
         if (main.TvVolume.Value != 22 || main.Mute.Content as string != "Unmute" || writes != 1 || muteWrites != 1)
             throw new InvalidOperationException("Reopening must use fresh TV values.");
         render(main, "sound-playing");
+        main.TvVolume.RaiseEvent(new DragStartedEventArgs(0, 0) { RoutedEvent = Thumb.DragStartedEvent });
+        main.TvVolume.Value = 21;
         main.TvVolume.Value = 20;
+        if (writes != 1 || main.VolumeNumber.Text != "20")
+            throw new InvalidOperationException("Volume dragging must update the label without sending intermediate levels.");
+        main.TvVolume.RaiseEvent(new DragCompletedEventArgs(-2, 0, false) { RoutedEvent = Thumb.DragCompletedEvent });
+        if (writes != 2 || level != 20)
+            throw new InvalidOperationException("Releasing the volume slider must send only its final level.");
         main.FinishPlayback(completed: false);
         if (main.SoundPanel.Visibility != Visibility.Collapsed || level != 20 || writes != 2)
             throw new InvalidOperationException("Movie slider or end-of-playback cleanup failed.");

@@ -357,6 +357,8 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <Geometry x:Key="MaximizeOutline">M1,1 H13 V13 H1 Z</Geometry>
+    <Geometry x:Key="RestoreOutline">M1,4 H10 V13 H1 Z M4,4 V1 H13 V10 H10</Geometry>
     <Style x:Key="Caption" TargetType="Button" BasedOn="{StaticResource Quiet}">
         <Setter Property="Width" Value="46"/>
         <Setter Property="Padding" Value="0"/>

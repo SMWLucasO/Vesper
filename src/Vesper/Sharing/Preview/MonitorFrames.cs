@@ -14,16 +14,17 @@ internal static class MonitorFrames
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(width);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(height);
-        double scale = Math.Min(1, Math.Min(640d / width, 480d / height));
+        double scale = Math.Min(1, Math.Min(960d / width, 720d / height));
         return (Math.Max(1, (int)Math.Round(width * scale)), Math.Max(1, (int)Math.Round(height * scale)));
     }
 
-    public static Task RunAsync(DesktopLayout.Output source, Action<ThumbnailBuffer, Pointer?> paint, CancellationToken ct) =>
-        Task.Factory.StartNew(() => Run(source, paint, ct), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+    public static Task RunAsync(DesktopLayout.Output source, Action<ThumbnailBuffer, Pointer?> paint, CancellationToken ct,
+        Func<bool>? interacting = null) =>
+        Task.Factory.StartNew(() => Run(source, paint, ct, interacting), ct, TaskCreationOptions.LongRunning, TaskScheduler.Default);
 
     // CreateDC belongs to its creating thread. Release every GDI object on
     // that same worker, including when a display disappears during capture.
-    private static void Run(DesktopLayout.Output source, Action<ThumbnailBuffer, Pointer?> paint, CancellationToken ct)
+    private static void Run(DesktopLayout.Output source, Action<ThumbnailBuffer, Pointer?> paint, CancellationToken ct, Func<bool>? interacting)
     {
         ct.ThrowIfCancellationRequested();
         nint previous = SetThreadDpiAwarenessContext(-4); // Per-monitor aware v2
@@ -47,7 +48,8 @@ internal static class MonitorFrames
                 ct.ThrowIfCancellationRequested();
                 paint(frame, PointerPosition(source));
                 int elapsed = (int)Stopwatch.GetElapsedTime(start).TotalMilliseconds;
-                if (ct.WaitHandle.WaitOne(Math.Max(16, FrameIntervalMs - elapsed))) break;
+                int interval = interacting?.Invoke() == true ? 33 : FrameIntervalMs;
+                if (ct.WaitHandle.WaitOne(Math.Max(8, interval - elapsed))) break;
             }
         }
         finally

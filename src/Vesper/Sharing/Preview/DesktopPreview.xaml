@@ -3,14 +3,14 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Desktop preview – Vesper" WindowStyle="None" ResizeMode="CanResize"
         ShowActivated="False" ShowInTaskbar="False" Topmost="True" WindowStartupLocation="Manual"
-        Width="386" Height="254" MinWidth="236" MinHeight="160"
+        Width="770" Height="470" MinWidth="360" MinHeight="202"
         Background="{StaticResource Paper}" Foreground="{StaticResource White}"
         FontFamily="{StaticResource UI}" FontSize="13" UseLayoutRounding="True"
         TextOptions.TextFormattingMode="Display" PreviewKeyDown="OnKey">
     <WindowChrome.WindowChrome>
         <WindowChrome CaptionHeight="32" ResizeBorderThickness="5" GlassFrameThickness="0" CornerRadius="0"/>
     </WindowChrome.WindowChrome>
-    <Border BorderThickness="1" BorderBrush="{StaticResource Line}">
+    <Border x:Name="Frame" BorderThickness="1" BorderBrush="{StaticResource Line}">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="36"/><RowDefinition/>
@@ -21,6 +21,15 @@
                         ToolTip="Close preview and keep sharing (Esc)">
                     <Path Data="{StaticResource CloseOutline}" Style="{StaticResource SourceIcon}" Margin="0" Width="13" Height="13" Stretch="Uniform"/>
                 </Button>
+                <Button x:Name="ExpandButton" DockPanel.Dock="Right" Style="{StaticResource Caption}" Height="36" Width="40"
+                        WindowChrome.IsHitTestVisibleInChrome="True" AutomationProperties.Name="Maximize or restore preview"
+                        ToolTip="Maximize or restore preview" Click="ToggleSize">
+                    <Path x:Name="SizeIcon" Data="{StaticResource MaximizeOutline}" Style="{StaticResource SourceIcon}" Margin="0"
+                          Width="13" Height="13" Stretch="Uniform"/>
+                </Button>
+                <CheckBox x:Name="AudioSwitch" DockPanel.Dock="Right" Style="{StaticResource Switch}" Visibility="Collapsed"
+                          Foreground="{StaticResource White}" Margin="4,0,10,0" Click="OnAudioClick"
+                          WindowChrome.IsHitTestVisibleInChrome="True"/>
                 <Path Data="{StaticResource ScreenOutline}" Style="{StaticResource SourceIcon}" Margin="12,0,8,0"
                       Width="18" Height="15" Stretch="Uniform" Stroke="{StaticResource Accent}"/>
                 <TextBlock Text="Preview" FontWeight="SemiBold" VerticalAlignment="Center"/>
@@ -29,7 +38,7 @@
                            TextTrimming="CharacterEllipsis" Margin="0,0,8,0"/>
             </DockPanel>
             <Viewbox Grid.Row="1" Stretch="Uniform" ClipToBounds="True">
-                <Grid x:Name="Viewport" ClipToBounds="True">
+                <Grid x:Name="Viewport" ClipToBounds="True" Background="Transparent">
                     <Image x:Name="Desktop" Stretch="Fill" RenderOptions.BitmapScalingMode="LowQuality"
                            AutomationProperties.Name="Live local desktop preview"/>
                     <Canvas IsHitTestVisible="False">

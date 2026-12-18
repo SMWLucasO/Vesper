@@ -70,6 +70,44 @@ internal static class TvAudioChecks
         if (writes is not [9, 16, 12, 7] || control.Volume.HasValue)
             throw new InvalidOperationException("Closing during a slider drag must preserve the last requested level.");
 
+        // A fast reopen cannot throw away the trailing edge of a burst.
+        var sent = new List<int>();
+        var lastSent = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var burst = new TvAudioController((_, _) => Task.FromResult(10), (_, _) => Task.FromResult(false),
+            (_, v, _) =>
+            {
+                sent.Add(v);
+                if (v == 14) lastSent.TrySetResult();
+                return Task.CompletedTask;
+            }, (_, _, _) => Task.CompletedTask);
+        burst.Open(Tv, default);
+        burst.SetVolume(11);
+        burst.SetVolume(14);
+        burst.Close();
+        burst.Open(Tv, default);
+        await lastSent.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        if (sent is not [11, 14] || burst.Volume != 14)
+            throw new InvalidOperationException("Reopening lost the pending volume request.");
+        burst.Disconnect();
+
+        int laggingReads = 0, setCount = 0;
+        var settled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var lagging = new TvAudioController((_, _) =>
+        {
+            if (++laggingReads < 3) return Task.FromResult(10);
+            settled.TrySetResult();
+            return Task.FromResult(11);
+        }, (_, _) => Task.FromResult(false), (_, _, _) => { setCount++; return Task.CompletedTask; },
+            (_, _, _) => Task.CompletedTask);
+        lagging.Open(Tv, default);
+        bool bounced = false;
+        lagging.Changed += () => bounced |= lagging.Volume == 10;
+        lagging.SetVolume(11);
+        await settled.Task.WaitAsync(TimeSpan.FromSeconds(2));
+        if (lagging.Volume != 11 || bounced || setCount != 1)
+            throw new InvalidOperationException("Stale volume feedback must not move the thumb or repeat a write.");
+        lagging.Disconnect();
+
         int attempts = 0;
         var failure = new TvAudioController((_, _) => Task.FromResult(8),
             (_, _) => throw new InvalidDataException(), (_, _, _) => { attempts++; throw new TimeoutException(); },

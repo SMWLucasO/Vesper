@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Vesper.Player;
 
 internal static partial class CaptureAudio
@@ -19,26 +21,35 @@ internal static partial class CaptureAudio
                 return;
             }
 
+            Apply<short>(stereo, stereo, boostDb);
+        }
+
+        // Sum into 32-bit samples first. Limit before narrowing so simultaneous
+        // players cannot clip or wrap around, even with no extra boost.
+        public void ApplyMix(ReadOnlySpan<int> sum, Span<short> output, int boostDb) =>
+            Apply(sum, output, boostDb);
+
+        private void Apply<T>(ReadOnlySpan<T> input, Span<short> output, int boostDb) where T : IBinaryInteger<T>
+        {
             double requested = Math.Pow(10, boostDb / 20d);
-            while (!stereo.IsEmpty)
+            while (!input.IsEmpty)
             {
-                // Inspect only samples already in the current packet, at most
-                // 10 ms at once. A peak is protected from its very first frame.
-                var block = stereo[..Math.Min(stereo.Length, BlockSamples)];
-                stereo = stereo[block.Length..];
+                var block = input[..Math.Min(input.Length, BlockSamples)];
+                input = input[block.Length..];
                 int peak = 0;
-                foreach (short sample in block)
-                    peak = Math.Max(peak, Math.Abs((int)sample));
+                foreach (T sample in block)
+                    peak = Math.Max(peak, Math.Abs(int.CreateChecked(sample)));
 
                 double allowed = peak * requested > Ceiling ? Ceiling / peak : requested;
                 double gain = Math.Min(_limit, allowed);
                 for (int i = 0; i < block.Length; i += 2)
                 {
-                    block[i] = (short)Math.Round(block[i] * gain);
-                    block[i + 1] = (short)Math.Round(block[i + 1] * gain);
+                    output[i] = (short)Math.Round(int.CreateChecked(block[i]) * gain);
+                    output[i + 1] = (short)Math.Round(int.CreateChecked(block[i + 1]) * gain);
                     // Release by 36 dB per second without jumping at packet boundaries.
                     if (gain < allowed) gain = Math.Min(allowed, gain * ReleasePerFrame);
                 }
+                output = output[block.Length..];
                 _limit = gain < requested ? gain : double.PositiveInfinity;
             }
         }

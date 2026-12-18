@@ -50,9 +50,8 @@ public static partial class MediaTools
                "-zerolatency", "1", "-forced-idr", "1", "-delay", "0", "-rc-lookahead", "0"]
             : ["-c:v", "libx264", "-preset", direct ? "superfast" : "veryfast", "-tune", "zerolatency",
                "-sc_threshold", "0", "-x264-params", "repeat-headers=1"];
-        // Use the same stream layout with audio off. No WASAPI client is
-        // opened for the clocked silent source.
-        string[] audio = target.IncludeAudio
+        // A live switch keeps the same AAC track and timestamps across mute changes.
+        string[] audio = target.UsesAudioPipe
             ? ["-f", "s16le", "-ar", "48000", "-ac", "2", "-probesize", "32", "-analyzeduration", "0", "-i", "pipe:0"]
             : ["-re", "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo"];
         string[] delivery = direct

@@ -123,7 +123,7 @@ internal static class Program
             {
                 var kind = args.Contains("--cast") ? ReceiverKind.Cast : ReceiverKind.Dlna;
                 await VerifyAsync(window, new ReceiverStub(kind), args.Contains("--app-sound"),
-                    args.Contains("--close"), args.Contains("--long") ? 45 : 8, moving);
+                    args.Contains("--toggle-sound"), args.Contains("--close"), args.Contains("--long") ? 45 : 8, moving);
                 application.Shutdown(0);
             }
             catch (Exception ex)
@@ -136,12 +136,16 @@ internal static class Program
         return application.Run(window);
     }
 
-    private static async Task VerifyAsync(Window window, ReceiverStub receiver, bool audio, bool closeSource, int seconds, bool moving)
+    private static async Task VerifyAsync(Window window, ReceiverStub receiver, bool audio,
+        bool toggleAudio, bool closeSource, int seconds, bool moving)
     {
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(seconds + 35));
         var ct = timeout.Token;
         var target = new CaptureTarget(CaptureKind.Window, new WindowInteropHelper(window).Handle,
-            (uint)Environment.ProcessId, window.Title, audio);
+            (uint)Environment.ProcessId, window.Title, audio)
+        {
+            LiveAudio = toggleAudio ? new LiveAudio(audio) : null
+        };
         var source = Video.FromCapture(target);
         var clock = Stopwatch.StartNew();
         using var request = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -157,7 +161,24 @@ internal static class Program
             if (live is not { IsProgressive: true, IsLive: true, Title: "Shared window", Duration: null })
                 throw new InvalidDataException("Incorrect live metadata.");
             int fps = receiver.Kind == ReceiverKind.Cast ? 30 : 60;
-            await DecodedStream.VerifyAsync(live.Url, window, clock, seconds, fps, moving, ct);
+            var decoding = DecodedStream.VerifyAsync(live.Url, window, clock, seconds, fps, moving, ct);
+            if (target.LiveAudio is { } control)
+            {
+                foreach (bool enabled in new[] { !audio, audio, !audio, audio })
+                {
+                    if (await Task.WhenAny(decoding, Task.Delay(1000, ct)) == decoding)
+                    {
+                        await decoding;
+                        throw new InvalidOperationException("The stream ended during a sound change.");
+                    }
+                    ct.ThrowIfCancellationRequested();
+                    if (control.Failed) throw new InvalidOperationException("Live app sound failed.");
+                    control.Enabled = enabled;
+                    Console.WriteLine($"Switched app playback capture {(enabled ? "on" : "off")}.");
+                }
+            }
+            await decoding;
+            if (target.LiveAudio?.Failed == true) throw new InvalidOperationException("Live app sound failed.");
             if (update is not { BytesSent: > 0, IsLive: true, IsStarting: false, PreparedThrough: null })
                 throw new InvalidDataException("A live receiver with a zero clock should still show progress.");
             Console.WriteLine($"Delivered {update.BytesSent} bytes in {clock.Elapsed.TotalSeconds:F2}s.");

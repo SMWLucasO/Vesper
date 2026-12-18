@@ -46,7 +46,19 @@ public partial class MainWindow
             preview?.Close();
             if (forStream) streamDisplay = source;
             // Keep this window independent so minimizing the player leaves it visible.
-            var window = new DesktopPreview(source, title);
+            bool interactive = !forStream || video?.Capture?.Kind == CaptureKind.ExtendedDesktop;
+            var window = new DesktopPreview(source, title, interactive);
+            if (forStream && liveAudio != null)
+            {
+                window.SetAudioState(liveAudio.Enabled);
+                if (displayAudioState is { } state) window.SetAudioHint(ShareAudioText.Hint(state));
+                window.AudioChanged += enabled =>
+                {
+                    if (preview != window || liveAudio == null) return;
+                    liveAudio.Enabled = enabled;
+                    RefreshLiveAudio();
+                };
+            }
             window.Failed += Warn;
             window.Closed += (_, _) =>
             {

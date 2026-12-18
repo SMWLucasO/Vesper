@@ -16,6 +16,7 @@ On the **50A72NQ**, start with **Direct play** for the original soundtrack and p
 
 Select your Hisense's **DLNA** entry and choose **Sound** or press **Ctrl+M**. You can do this before playback or while watching. Press **Esc** to close the panel.
 
+- For **Extend**, use [Share screen audio](#keep-pc-notifications-off-the-tv) in the preview or main window. For **Entire screen**, turn on **Share PC audio** in the preview or main window to hear PC playback, including notifications. A window share offers **Share app audio** in the main window instead. You can switch sound on and off without reconnecting. The TV can still play a few seconds of buffered sound after you switch it off.
 - **TV volume** and **Mute** control the television itself. These settings can carry over to other things you watch. Opening the panel reads the TV's current settings without changing them. Reopen it after using the remote to refresh the reading. If the receiver doesn't offer these controls, use the remote.
 - **PC stream boost** appears when sharing a screen or window with audio enabled. If the TV volume is comfortable for movies but the shared app is quiet, start at **+6 dB** and adjust while listening. The boost applies only to the shared audio and leaves Windows volume unchanged. A new selection starts at **0 dB**. A stereo limiter protects loud peaks when boost is on.
 
@@ -25,15 +26,17 @@ Press **Ctrl+S → Extend**. Both routes give you desktop space where you can dr
 
 ### Watch the other screen on your PC
 
-A small **Preview** window opens when Vesper starts sharing an extended desktop or finishes extending a new Windows wireless connection. It shows the screen and pointer on this PC, so you can move a window onto a TV in another room. The TV can be behind the preview. The image comes from Windows and cannot confirm the TV has displayed a frame.
+A **Preview** window opens when Vesper starts sharing an extended desktop or finishes extending a new Windows wireless connection. It shows the screen and pointer on this PC, so you can move a window onto a TV in another room. The TV can be behind the preview. The image comes from Windows and cannot confirm the TV has displayed a frame.
 
-Drag the title bar to move it and use the edges to resize it. The preview stays on top even when you minimize Vesper. **×** or **Esc** in the preview closes just that window. To reopen it, use **Preview** next to **Stop sharing** for a Vesper stream, or **Ctrl+S → Extend → Show preview** for an existing Windows wireless connection. The preview closes if its display disconnects or changes identity.
+Click the preview image to tap the extended desktop. Hold the left mouse button and drag to move a window by its title bar. Vesper sends [Windows touch input](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-injectsyntheticpointerinput) to that display. Some apps, including those running as administrator, may ignore these gestures. The preview does not forward keystrokes. Regular screen shares are view-only.
+
+Drag the preview title bar to move it. Use the edges to resize it or the square button to maximize and restore it. The preview stays on top even when you minimize Vesper. **×** or **Esc** in the preview closes just that window. To reopen it, use **Preview** next to **Stop sharing** for a Vesper stream, or **Ctrl+S → Extend → Show preview** for an existing Windows wireless connection. The preview closes if its display disconnects or changes identity.
 
 ### Windows wireless display
 
 1. Turn on Wi-Fi. On your TV, open **Screen Sharing** or its Miracast input. This can be separate from DLNA Content Sharing.
 2. Choose **Open Windows Cast** (or press **Win+K**) and select the TV in Windows. Approve the connection on the TV if prompted. Windows may start by duplicating your current desktop and routing PC sound to the TV.
-3. Return to the **Extend** tab. If the screen is mirrored, choose **Extend desktop**. Windows applies its Extend layout for all connected displays. If Vesper cannot identify the wireless display, press **Win+P → Extend** or choose the specific screen in **Display settings**.
+3. Return to **Extend**. If the TV mirrors your only PC screen, choose **Extend desktop**. With additional monitors, choose **Display settings**, select the TV and choose **Extend desktop to this display**. This avoids applying the Windows Extend preset across the whole desktop.
 4. Windows controls this connection and its audio. Closing Vesper leaves it running. To stop, press **Win+K** and disconnect the display.
 
 ### DLNA and Google Cast
@@ -41,9 +44,28 @@ Drag the title bar to move it and use the edges to resize it. The preview stays 
 Use this route if the TV appears in Vesper but not in Windows Cast, or you want Vesper's audio switch and stream controls.
 
 1. Select **Use DLNA or Google Cast**. This route needs the optional [Virtual Display Driver](https://github.com/VirtualDrivers/Virtual-Display-Driver). Its Virtual Driver Control app installs a Windows display adapter that can add a screen without a monitor cable. Review the project's setup and graphics driver update instructions first. Installation requires administrator permission and may rearrange your desktop. Vesper does not install drivers or change Windows trust settings.
-2. Configure one virtual screen, keep a physical monitor as your main display and choose **Refresh** in Vesper. For several virtual screens, extend the intended one in Windows and select its number under **Entire screen**.
-3. Choose **Select extended screen**. Pick the receiver in Vesper, optionally enable **Include PC audio**, then choose **Start sharing**. Everything on that display is visible to the receiver. The stream uses the same encoder and receiver limits as regular screen sharing.
-4. A disconnected virtual display is attached to the right of your desktop when possible. Vesper requests 1080p at 60 Hz and removes the display it attached when you stop sharing. A virtual display that was already extended stays active. If Windows cannot attach it automatically, use **Display settings** to extend that screen and retry.
+2. Configure one virtual screen and keep a physical monitor as your main display. In **Display settings**, select the virtual screen and choose **Extend desktop to this display**. Choose **Refresh** in Vesper. For several virtual screens, extend the intended one in Windows and select its number under **Entire screen**.
+3. Choose **Select extended screen**. Pick the receiver in Vesper, optionally enable **Include screen audio**, then choose **Start sharing**. Everything on that display is visible to the receiver. The stream uses the same encoder and receiver limits as regular screen sharing.
+4. Choose **Stop sharing** to end the stream. The existing virtual screen stays connected. If it disappears or is replaced before playback, Vesper asks you to select it again.
+
+**Sharing a monitor with another computer?** Keep the virtual screen extended in Windows and use **Select extended screen**. Vesper leaves the display layout alone and [keeps the PC awake without requesting display power](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-setthreadexecutionstate). Windows and the monitor still control power and input switching.
+
+If the virtual screen is disconnected, **Use temporary screen** adds it on the right when sharing starts and removes it when sharing stops. Vesper requests 1080p at 60 Hz. This can wake other monitors. To avoid repeated changes, open **Display settings** and extend the virtual screen once before sharing.
+
+### Keep PC notifications off the TV
+
+In **Extend → Use DLNA or Google Cast**, turn on **Share screen audio** in the preview or main window. Move a player onto the extended screen and start playback. Moving it back or minimizing its last visible window removes its sound. Windows notification sounds and apps on the other displays stay local. Vesper checks window placement about five times a second. The TV can keep playing sound it has already buffered.
+
+Windows groups [audio by app and its child processes](https://learn.microsoft.com/en-us/samples/microsoft/windows-classic-samples/applicationloopbackaudio-sample/). A window belongs to the [screen containing the largest part of it](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-monitorfromwindow). If the same app process has windows on multiple screens, Vesper skips it. Close its other windows or use a separate player for the TV. Tabs and alerts from the same included app can still be heard.
+
+**Want sound only on the TV?** On Windows 11, install [VB-CABLE](https://vb-audio.com/Cable/) separately and keep your usual Windows playback and microphone defaults. With **Share screen audio** on, Vesper automatically requests **CABLE Input** for eligible players on the extended desktop. The same rule applies to browsers, media players and games. Without the cable, screen audio can also play through your PC.
+
+- **TV audio isolated** means Vesper detected playback on the cable. It shares just the selected app processes, so other programs using that cable stay out of the stream.
+- **PC audio skipped** means a player is still using a local output. Some players need playback restarted to [switch devices](https://learn.microsoft.com/en-us/windows/win32/coreaudio/stream-routing). You may hear them locally until they switch. If needed, choose **CABLE Input** in that player's sound settings. Leave the Windows default alone.
+- Windows can apply a single output setting to multiple instances of one program. Vesper skips conflicting apps. Use a different player for the TV if the same program is also open on your PC.
+- Moving a window back, minimizing it, switching off screen audio or stopping the stream releases Vesper's temporary routing. Your own output selections take precedence. If the player closed first, open it again with Vesper running to let Vesper restore the default.
+
+**Firefox on both screens?** Click **Open TV Firefox** in Vesper when the extended screen is empty or Firefox is skipped. Move the new window to the TV and open your video there. This uses a [separate Firefox profile](https://support.mozilla.org/en-US/kb/understanding-depth-profile-installation) with its own sign-ins. Keep that profile's windows on the TV. Your regular Firefox windows can stay on the PC. With VB-CABLE, Vesper also makes a private local copy of the installed Firefox program so Windows can give the two browsers different audio outputs. Close any earlier TV Firefox window before opening that copy.
 
 ## Share a screen or window
 

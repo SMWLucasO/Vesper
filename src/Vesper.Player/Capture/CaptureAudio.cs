@@ -13,6 +13,13 @@ internal static partial class CaptureAudio
     public static Task PumpAsync(uint processId, Stream destination, CancellationToken ct, CaptureVolume? volume = null)
     {
         ArgumentNullException.ThrowIfNull(destination);
+        return PumpAsync(processId, destination.WriteAsync, ct, volume);
+    }
+
+    internal delegate ValueTask WritePcm(ReadOnlyMemory<byte> packet, CancellationToken ct);
+
+    private static Task PumpAsync(uint processId, WritePcm destination, CancellationToken ct, CaptureVolume? volume)
+    {
         if (ct.IsCancellationRequested)
             return Task.FromCanceled(ct);
 
@@ -21,7 +28,7 @@ internal static partial class CaptureAudio
             TaskCreationOptions.LongRunning | TaskCreationOptions.DenyChildAttach, TaskScheduler.Default);
     }
 
-    private static void Pump(uint processId, Stream destination, CancellationToken ct, CaptureVolume? volume)
+    private static void Pump(uint processId, WritePcm destination, CancellationToken ct, CaptureVolume? volume)
     {
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
             throw new PlatformNotSupportedException("Sharing sound requires Windows 11. Turn off sound to share just the picture.");
@@ -43,7 +50,7 @@ internal static partial class CaptureAudio
     }
 
     [SupportedOSPlatform("windows")]
-    private static void Capture(IAudioClient client, AutoResetEvent ready, Stream destination, CancellationToken ct,
+    private static void Capture(IAudioClient client, AutoResetEvent ready, WritePcm destination, CancellationToken ct,
         CaptureVolume? volume)
     {
         const uint loopback = 0x20000, eventCallback = 0x40000, autoConvertPcm = 0x80000000;
@@ -86,8 +93,11 @@ internal static partial class CaptureAudio
         }
     }
 
-    internal sealed class PcmOutput(Stream destination, uint capacity, CancellationToken ct, CaptureVolume? volume = null)
+    internal sealed class PcmOutput(WritePcm destination, uint capacity, CancellationToken ct, CaptureVolume? volume = null)
     {
+        internal PcmOutput(Stream destination, uint capacity, CancellationToken ct, CaptureVolume? volume = null)
+            : this(destination.WriteAsync, capacity, ct, volume) { }
+
         private const int TenMs = FramesPerSecond / 100;
         private readonly Limiter _limiter = new();
         private readonly byte[] _buffer = capacity is > 0 and <= FramesPerSecond
@@ -111,7 +121,7 @@ internal static partial class CaptureAudio
             ct.ThrowIfCancellationRequested();
             var packet = _buffer.AsMemory(0, (int)frames * FrameBytes);
             _limiter.Apply(MemoryMarshal.Cast<byte, short>(packet.Span), volume?.BoostDb ?? 0);
-            var write = destination.WriteAsync(packet, ct);
+            var write = destination(packet, ct);
             if (write.IsCompletedSuccessfully)
                 write.GetAwaiter().GetResult();
             else

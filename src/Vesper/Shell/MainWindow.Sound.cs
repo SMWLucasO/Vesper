@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Automation.Peers;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using Vesper.Core;
 using Vesper.Dlna;
@@ -12,9 +13,85 @@ public partial class MainWindow
 {
     private readonly TvAudioController tvAudio;
     private bool syncingSound;
+    private bool draggingVolume;
+    private LiveAudio? liveAudio;
     private bool SoundOpen => SoundPanel.Visibility == Visibility.Visible;
-    private CaptureVolume? ShareVolume => video?.Capture is { IncludeAudio: true } target ? target.Volume : null;
+    private CaptureVolume? ShareVolume => video?.Capture is { } target && (liveAudio?.Enabled ?? target.IncludeAudio)
+        ? target.Volume : null;
     private Receiver? SoundReceiver => Devices.SelectedItem is Receiver device && TvAudio.IsSupported(device) ? device : null;
+
+    private void ToggleLiveAudio(object sender, RoutedEventArgs e)
+    {
+        if (liveAudio == null) return;
+        liveAudio.Enabled = LiveAudioToggle.IsChecked == true;
+        RefreshLiveAudio();
+    }
+
+    private void RefreshLiveAudio()
+    {
+        if (video?.Capture is not { } target) return;
+        bool enabled = liveAudio?.Enabled ?? target.IncludeAudio;
+        var text = ShareAudioText.For(target.AudioScope);
+        LiveAudioToggle.Content = text.During;
+        LiveAudioToggle.IsChecked = enabled;
+        string help = text == ShareAudioText.Screen ? ShareAudioText.ScreenHelp : text.Description;
+        LiveAudioToggle.ToolTip = help;
+        AutomationProperties.SetHelpText(LiveAudioToggle, help);
+        string sound = !enabled ? "Audio off" : target.AudioScope switch
+        {
+            CaptureAudioScope.Application => "App audio on",
+            CaptureAudioScope.ExtendedDisplay => "Audio on",
+            _ => "All PC audio on"
+        };
+        VideoDetail.Text = $"{ShareFormat}   ·   {sound}";
+        if (streamDisplay != null) preview?.SetAudioState(liveAudio?.Enabled);
+        if (target.AudioScope == CaptureAudioScope.ExtendedDisplay && enabled && liveAudio != null)
+            ShowDisplayAudio(liveAudio.DisplayState);
+        else
+            ClearDisplayAudio();
+        RefreshSoundButton();
+        RefreshAudio();
+    }
+
+    private DisplayAudioState? displayAudioState;
+
+    internal void ShowDisplayAudio(DisplayAudioState state)
+    {
+        displayAudioState = state;
+        var hint = ShareAudioText.Hint(state);
+        VideoDetail.Text = hint ?? $"{ShareFormat}   ·   Audio on";
+        bool offerFirefox = state is DisplayAudioState.SharedFirefox or DisplayAudioState.PartialFirefox
+            or DisplayAudioState.Waiting;
+        OpenTvFirefox.Visibility = offerFirefox && TvFirefox.Available ? Visibility.Visible : Visibility.Collapsed;
+        if (streamDisplay != null) preview?.SetAudioHint(hint);
+    }
+
+    private void ClearDisplayAudio()
+    {
+        displayAudioState = null;
+        OpenTvFirefox.Visibility = Visibility.Collapsed;
+        if (streamDisplay != null) preview?.SetAudioHint(null);
+    }
+
+    private async void LaunchTvFirefox(object sender, RoutedEventArgs e)
+    {
+        OpenTvFirefox.IsEnabled = false;
+        try
+        {
+            bool isolated = await TvFirefox.OpenAsync(lifetime.Token);
+            if (!closing) Warn(isolated
+                ? "Move TV Firefox to the extended screen and start playback."
+                : "Move the new Firefox window to the TV and open your video there.");
+        }
+        catch (OperationCanceledException) when (closing) { }
+        catch (System.IO.IOException ex) { Warn(ex.Message); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception
+            or UnauthorizedAccessException or InvalidOperationException)
+        {
+            Warn("Couldn’t open TV Firefox. Use a separate browser on the extended screen.");
+        }
+        finally { OpenTvFirefox.IsEnabled = true; }
+    }
 
     private void RefreshSoundButton()
     {
@@ -45,6 +122,7 @@ public partial class MainWindow
     private void CloseSound()
     {
         if (!SoundOpen) return;
+        CommitVolumeDrag();
         SoundPanel.Visibility = Visibility.Collapsed;
         tvAudio.Close();
     }
@@ -74,7 +152,7 @@ public partial class MainWindow
                 SoundMessage.Text = message;
                 FrameworkElementAutomationPeer.FromElement(SoundMessage)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
             }
-            int? level = tvAudio.Volume;
+            int? level = draggingVolume && tvAudio.Volume.HasValue ? (int)TvVolume.Value : tvAudio.Volume;
             TvSoundLabel.Text = level.HasValue ? "TV volume" : "TV sound";
             TvControls.Visibility = level.HasValue || tvAudio.Muted.HasValue ? Visibility.Visible : Visibility.Collapsed;
             VolumeControls.Visibility = level.HasValue ? Visibility.Visible : Visibility.Collapsed;
@@ -109,10 +187,23 @@ public partial class MainWindow
             tvAudio.SetVolume(current + (sender == Louder ? 1 : -1));
     }
 
+    private void BeginVolumeDrag(object sender, DragStartedEventArgs e) => draggingVolume = true;
+
+    private void EndVolumeDrag(object sender, DragCompletedEventArgs e) => CommitVolumeDrag();
+
+    private void CommitVolumeDrag()
+    {
+        if (!draggingVolume) return;
+        draggingVolume = false;
+        tvAudio.SetVolume((int)Math.Round(TvVolume.Value));
+    }
+
     private void VolumeChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (!syncingSound && SoundOpen && tvAudio.Volume.HasValue)
-            tvAudio.SetVolume((int)Math.Round(e.NewValue));
+        if (syncingSound || !SoundOpen || !tvAudio.Volume.HasValue) return;
+        int value = (int)Math.Round(e.NewValue);
+        if (draggingVolume) VolumeNumber.Text = value.ToString();
+        else tvAudio.SetVolume(value);
     }
 
     private void StepBoost(object sender, RoutedEventArgs e)

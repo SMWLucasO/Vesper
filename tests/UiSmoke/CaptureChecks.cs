@@ -27,8 +27,8 @@ internal static class CaptureChecks
             return missing ? [] : [film, game, browser, CaptureChoice.Window(606, 52, "Player", "Intro – Player")];
         }
 
-        if (!CaptureSources.IsAppWindow(0, "Fullscreen") || CaptureSources.IsAppWindow(0x80, "Tooltip") ||
-            CaptureSources.IsAppWindow(0, "Shell_TrayWnd") || string.IsNullOrWhiteSpace(game.Name))
+        if (!ApplicationWindow.IsAppWindow(0, "Fullscreen") || ApplicationWindow.IsAppWindow(0x80, "Tooltip") ||
+            ApplicationWindow.IsAppWindow(0, "Shell_TrayWnd") || string.IsNullOrWhiteSpace(game.Name))
             throw new InvalidOperationException("Fullscreen/shell window filtering failed.");
         var desktop = new ExtensionChecks();
         var picker = new CapturePicker(List, inspect: desktop.Read);
@@ -74,6 +74,47 @@ internal static class CaptureChecks
             throw new InvalidOperationException("The extended desktop needs its own live indicator and stop command.");
         main.ShowPlaybackStatus(new(new(PlaybackState.Playing, null, null), 1, false));
         render("extended-live");
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348))
+        {
+            if (main.LiveAudioToggle.Visibility != Visibility.Visible || main.LiveAudioToggle.IsChecked != false)
+                throw new InvalidOperationException("A fresh extension must allow opt-in while remaining silent.");
+            main.LiveAudioToggle.IsChecked = true;
+            main.LiveAudioToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (main.VideoDetail.Text != ShareAudioText.Hint(DisplayAudioState.Waiting) ||
+                !Equals(main.LiveAudioToggle.Content, "Share screen audio") || !main.Stop.IsEnabled)
+                throw new InvalidOperationException("An empty extended display must wait for app audio.");
+            main.ShowDisplayAudio(DisplayAudioState.Active);
+            if (!main.VideoDetail.Text.Contains("Audio on"))
+                throw new InvalidOperationException("An extension must never offer whole-computer sound.");
+            render("extended-audio");
+            main.ShowDisplayAudio(DisplayAudioState.SharedFirefox);
+            if (!main.VideoDetail.Text.Contains("Firefox muted") || (main.OpenTvFirefox.Visibility == Visibility.Visible) != TvFirefox.Available)
+                throw new InvalidOperationException("Shared Firefox must explain why it is silent.");
+            render("extended-firefox");
+            if (main.OpenTvFirefox.Visibility == Visibility.Visible &&
+                main.OpenTvFirefox.TranslatePoint(new Point(main.OpenTvFirefox.ActualWidth, 0), main.TitleSizer).X >
+                main.TitleSizer.ActualWidth + 1)
+                throw new InvalidOperationException("TV Firefox must fit next to screen audio.");
+            main.ShowDisplayAudio(DisplayAudioState.Ready);
+            if (!main.VideoDetail.Text.Contains("start playback"))
+                throw new InvalidOperationException("Waiting for an app must not claim isolated playback.");
+            main.ShowDisplayAudio(DisplayAudioState.TvOutput);
+            if (!main.VideoDetail.Text.Contains("VB-CABLE") || main.OpenTvFirefox.Visibility == Visibility.Visible)
+                throw new InvalidOperationException("Live output should confirm isolation for any player.");
+            render("extended-tv-output");
+            main.ShowDisplayAudio(DisplayAudioState.LocalOutput);
+            if (!main.VideoDetail.Text.Contains("CABLE Input") || main.OpenTvFirefox.Visibility == Visibility.Visible)
+                throw new InvalidOperationException("An app playing locally needs generic routing help.");
+            render("extended-local-output");
+            var info = TvFirefox.StartInfo(@"C:\Program Files\Mozilla Firefox\firefox.exe", @"C:\Local App Data");
+            if (info.UseShellExecute || !info.ArgumentList.SequenceEqual(
+                ["-profile", @"C:\Local App Data\Vesper\Firefox-TV", "-new-window", "about:blank"]))
+                throw new InvalidOperationException("TV Firefox must use a separate profile with no private URL.");
+            main.LiveAudioToggle.IsChecked = false;
+            main.LiveAudioToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            if (!main.VideoDetail.Text.Contains("Audio off") || main.OpenTvFirefox.Visibility == Visibility.Visible)
+                throw new InvalidOperationException("Live mute failed.");
+        }
         if (main.PreviewButton.Visibility != Visibility.Visible)
             throw new InvalidOperationException("Extended screen preview control is missing.");
         main.FinishPlayback(completed: false);
@@ -128,7 +169,7 @@ internal static class CaptureChecks
             if (main.LiveReadout.Visibility != Visibility.Visible || !main.EncodeLabel.Text.Contains("NVENC") ||
                 main.EncodeRate.Text != $"{fps - .5:0.#} fps" || main.SendRate.Text != "6 Mbps" ||
                 main.SendTrace.Points.Count != 32 || main.ShareDetails.Visibility == Visibility.Visible || main.ShareDetails.IsEnabled)
-                throw new InvalidOperationException("Missing live readouts or audio changes were allowed mid-share.");
+                throw new InvalidOperationException("Missing live readouts or pre-share controls left enabled mid-share.");
             main.UpdateReadout(new(live, bytes + 125_000, false) { CaptureEncoder = "CPU" }, TimeSpan.FromSeconds(42));
             if (main.SendRate.Text != "500 kbps" || main.EncodeRate.Text != "—" || !main.EncodeLabel.Text.Contains("CPU"))
                 throw new InvalidOperationException("The readout did not handle variable update intervals or encoder changes.");
@@ -144,7 +185,17 @@ internal static class CaptureChecks
             main.UpdateReadout(new(live, bytes + 625_000, false), TimeSpan.FromSeconds(46));
             if (main.SendRate.Text != "—" || main.SendTrace.Points.Count != 0)
                 throw new InvalidOperationException("Stale values after a reporting gap.");
+            if (main.LiveAudioToggle.Visibility == Visibility.Visible)
+            {
+                string label = target.Kind == CaptureKind.Window ? "Share app audio" : "Share PC audio";
+                if (!Equals(main.LiveAudioToggle.Content, label))
+                    throw new InvalidOperationException("The switch must describe exactly which audio is shared.");
+                main.LiveAudioToggle.IsChecked = target.IncludeAudio;
+                main.LiveAudioToggle.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            }
             main.FinishPlayback(completed: false);
+            if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 20348) && main.ShareDetails.IsChecked != false)
+                throw new InvalidOperationException("A live mute or a one-time unmute must leave the next session silent.");
             if (main.Sharing.Visibility == Visibility.Visible || main.PlayLabel.Text != "Start sharing" || !main.ShareDetails.IsEnabled ||
                 main.Title.Contains("Sharing") || main.Options.Visibility == Visibility.Visible)
                 throw new InvalidOperationException("The ended session retained its live state.");

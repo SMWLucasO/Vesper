@@ -10,8 +10,6 @@
         PreviewKeyDown="OnKey" Closing="OnClosing">
     <Window.Resources>
         <!-- The line symbols use the same grid at 100% and high DPI. -->
-        <Geometry x:Key="MaximizeOutline">M1,1 H13 V13 H1 Z</Geometry>
-        <Geometry x:Key="RestoreOutline">M1,4 H10 V13 H1 Z M4,4 V1 H13 V10 H10</Geometry>
         <Geometry x:Key="LinkOutline">M8,5 L11,2 A4.25,4.25 0 0 1 17,8 L14,11 M11,13 L8,16 A4.25,4.25 0 0 1 2,10 L5,7 M6,12 L13,5</Geometry>
         <Geometry x:Key="DirectOutline">M9,1 H16 L11,8 H17 L5,20 L8,11 H3 Z</Geometry>
         <Geometry x:Key="WirelessOutline">M1,7 Q10,-1 19,7 M4,10 Q10,5 16,10 M7,13 Q10,11 13,13 M10,16 V17</Geometry>
@@ -123,6 +121,14 @@
                             </DockPanel>
                             <TextBlock x:Name="VideoDetail" Foreground="{StaticResource Muted}" FontSize="13" Visibility="Collapsed"
                                        TextTrimming="CharacterEllipsis" Margin="0,5,0,0" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
+                            <StackPanel Orientation="Horizontal">
+                                <CheckBox x:Name="LiveAudioToggle" Visibility="Collapsed" Click="ToggleLiveAudio"
+                                          Style="{StaticResource Switch}" Foreground="{StaticResource White}" Margin="-3,4,0,0"/>
+                                <Button x:Name="OpenTvFirefox" Click="LaunchTvFirefox" Visibility="Collapsed"
+                                        Style="{StaticResource Quiet}" Height="28" Padding="6,0" Margin="8,4,0,0"
+                                        Foreground="{StaticResource Accent}" Content="Open TV Firefox"
+                                        ToolTip="Uses a separate profile. With VB-CABLE, Vesper also keeps a local Firefox program copy for independent audio."/>
+                            </StackPanel>
                             <TextBlock x:Name="ShareStage" TextWrapping="Wrap" Visibility="Collapsed" FontSize="13"
                                        Foreground="{StaticResource Muted}" Margin="0,3,0,0"/>
                         </StackPanel>
@@ -565,7 +571,8 @@
                             <Button x:Name="Quieter" Style="{StaticResource SoundStep}" Click="StepVolume" AutomationProperties.Name="Decrease TV volume"
                                     Content="−" ToolTip="Decrease TV volume"/>
                             <Slider x:Name="TvVolume" Grid.Column="1" Style="{StaticResource SoundSlider}" Maximum="100"
-                                    ValueChanged="VolumeChanged" AutomationProperties.Name="TV volume"/>
+                                    ValueChanged="VolumeChanged" Thumb.DragStarted="BeginVolumeDrag"
+                                    Thumb.DragCompleted="EndVolumeDrag" AutomationProperties.Name="TV volume"/>
                             <Button x:Name="Louder" Grid.Column="2" Style="{StaticResource SoundStep}" Click="StepVolume" AutomationProperties.Name="Increase TV volume"
                                     Content="+" ToolTip="Increase TV volume"/>
                         </Grid>

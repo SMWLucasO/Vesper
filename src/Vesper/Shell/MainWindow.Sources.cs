@@ -144,8 +144,11 @@ public partial class MainWindow
         {
             bool window = capture.Kind == CaptureKind.Window;
             ShareDetails.IsChecked = capture.IncludeAudio;
-            AudioStatus.Text = window ? "Include app audio" : "Include PC audio";
-            Privacy.Text = window ? "Sound from all windows of this app" : "All PC sound, including notifications";
+            var audio = ShareAudioText.For(capture.AudioScope);
+            AudioStatus.Text = audio.Before;
+            Privacy.Text = audio.Description;
+            ShareDetails.ToolTip = capture.AudioScope == CaptureAudioScope.ExtendedDisplay
+                ? ShareAudioText.ScreenHelp : audio.Description;
             bool extended = capture.Kind == CaptureKind.ExtendedDesktop;
             ShareStage.Text = extended ? "Drag windows to the new screen." :
                 window ? "Only this window will be visible." : "Everything on this display will be visible.";

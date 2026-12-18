@@ -14,7 +14,7 @@ public sealed class DesktopExtensionTests
     [Fact]
     public void WirelessExtensionRequiresOneKnownMirroredReceiver()
     {
-        var clone = new DesktopLayout([Main, Second, Tv], []);
+        var clone = new DesktopLayout([Main, Tv], []);
         Assert.False(clone.Wireless!.Extended);
         clone.ValidateWirelessChange("tv");
         Assert.Throws<IOException>(() => clone.ValidateWirelessChange("other"));
@@ -27,6 +27,13 @@ public sealed class DesktopExtensionTests
         Assert.Throws<IOException>(() => multiple.ValidateWirelessChange("tv"));
         var physicalClone = new DesktopLayout([Main, Second with { X = 0, Y = 0 }, Tv], []);
         Assert.Throws<IOException>(() => physicalClone.ValidateWirelessChange("tv"));
+    }
+
+    [Fact]
+    public void WirelessExtensionDoesNotApplyAGlobalLayoutWithOtherMonitors()
+    {
+        var layout = new DesktopLayout([Main, Second, Tv], []);
+        Assert.Throws<IOException>(() => layout.ValidateWirelessChange(Tv.Id));
     }
 
     [Fact]
@@ -48,6 +55,8 @@ public sealed class DesktopExtensionTests
         Assert.Equal((4480, -180), displays.Position);
         Assert.Equal(CaptureKind.Monitor, session.Target.Kind);
         Assert.True(session.Target.IncludeAudio);
+        Assert.Equal(CaptureAudioScope.ExtendedDisplay, request.AudioScope);
+        Assert.Equal(request.AudioScope, session.Target.AudioScope);
         Assert.Same(request.Volume, session.Target.Volume);
         Assert.Contains(MediaTools.CaptureArguments(session.Target, null, true), a => a.Contains("hmonitor=2345:"));
         session.CheckHealth();
@@ -60,8 +69,25 @@ public sealed class DesktopExtensionTests
     public async Task PreservesExistingVirtualDisplay()
     {
         var displays = new Displays { Connected = Virtual };
-        using (await DesktopExtension.OpenAsync(displays, CaptureTarget.Extend(Device, false), CancellationToken.None))
+        var selection = CaptureTarget.Extend(Device, false, Virtual.Id);
+        using (var session = await DesktopExtension.OpenAsync(displays, selection, CancellationToken.None))
+        {
+            session.CheckHealth();
             Assert.Null(displays.Position);
+        }
+        Assert.Equal(0, displays.DetachCount);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ExistingSelectionCannotReconfigureOrSwitchDisplays(bool replaced)
+    {
+        var selection = CaptureTarget.Extend(Device, false, Virtual.Id);
+        var displays = new Displays { Connected = replaced ? Virtual with { Id = "other" } : null };
+        Assert.Null(displays.Read().PreviewFor(selection));
+        await Assert.ThrowsAsync<IOException>(() => DesktopExtension.OpenAsync(displays, selection, CancellationToken.None));
+        Assert.Null(displays.Position);
         Assert.Equal(0, displays.DetachCount);
     }
 
@@ -179,6 +205,18 @@ public sealed class DesktopExtensionTests
         Assert.False(new DesktopLayout([Main], []).CanPreview(receiver));
         Assert.False(new DesktopLayout([Main, receiver with { Id = "other" }], []).CanPreview(receiver));
         Assert.False(new DesktopLayout([Main, receiver, receiver with { Id = "clone" }], []).CanPreview(receiver));
+    }
+
+    [Fact]
+    public void PreviewInputUsesTheCurrentVirtualDesktopOrigin()
+    {
+        var left = Second with { X = -2560 };
+        var above = Tv with { Y = -1080 };
+        Assert.Equal((-2560, -1080), DesktopLayout.PreviewInputOrigin([Main, above, left, Virtual], Virtual));
+        Assert.Equal((0, -180), DesktopLayout.PreviewInputOrigin([Main, Virtual], Virtual));
+        Assert.Null(DesktopLayout.PreviewInputOrigin([Main, left], Virtual));
+        Assert.Null(DesktopLayout.PreviewInputOrigin([Main, Virtual with { Id = "changed" }], Virtual));
+        Assert.Null(DesktopLayout.PreviewInputOrigin([Main, Virtual, Virtual with { Id = "clone" }], Virtual));
     }
 
     [Fact]

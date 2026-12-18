@@ -13,6 +13,7 @@ internal sealed class TvAudioController
     private readonly Setting<bool> mute;
     private CancellationTokenSource? session;
     private bool open;
+    private Receiver? current;
 
     internal TvAudioController() : this(TvAudio.GetVolumeAsync, TvAudio.GetMuteAsync,
         TvAudio.SetVolumeAsync, TvAudio.SetMuteAsync)
@@ -35,8 +36,17 @@ internal sealed class TvAudioController
 
     public void Open(Receiver receiver, CancellationToken lifetime)
     {
+        // Reopening during a burst must not cancel the last requested level.
+        if (!open && current == receiver && !lifetime.IsCancellationRequested &&
+            session is { IsCancellationRequested: false } && (volume.Unsent || mute.Unsent))
+        {
+            open = true;
+            Notify();
+            return;
+        }
         Disconnect();
         if (lifetime.IsCancellationRequested) return;
+        current = receiver;
         session = CancellationTokenSource.CreateLinkedTokenSource(lifetime);
         open = true;
         var ct = session.Token;
@@ -59,6 +69,7 @@ internal sealed class TvAudioController
         session?.Cancel();
         session?.Dispose();
         session = null;
+        current = null;
         volume.Clear();
         mute.Clear();
     }
@@ -87,18 +98,20 @@ internal sealed class TvAudioController
         private Receiver? receiver;
         private CancellationToken token;
         private bool writing;
+        private bool sending;
         private T? requested;
 
         public T? Value { get; private set; }
         public bool Loading { get; private set; }
         public bool Failed { get; private set; }
         public bool PendingChange => writing && !Loading;
+        public bool Unsent => sending || requested.HasValue;
 
         public void Clear()
         {
             receiver = null;
             Value = requested = null;
-            Loading = Failed = writing = false;
+            Loading = Failed = writing = sending = false;
         }
 
         public void Connect(Receiver target, CancellationToken ct)
@@ -128,7 +141,10 @@ internal sealed class TvAudioController
                     if (requested is T desired)
                     {
                         requested = null;
+                        sending = true;
                         await write(target, desired, ct);
+                        if (ct.IsCancellationRequested) return;
+                        sending = false;
                         // Send the first click immediately. While the TV catches up,
                         // collapse further clicks into one absolute setting per burst.
                         await Task.Delay(180, ct);
@@ -136,6 +152,16 @@ internal sealed class TvAudioController
                     }
                     var actual = await read(target, ct);
                     if (ct.IsCancellationRequested) return;
+                    // Some renderers acknowledge a write before GetVolume reflects it.
+                    // Retry reads only. A newer edit always supersedes the older reply.
+                    for (int retry = 0; retry < 2 && !requested.HasValue &&
+                        Value is T expected && !EqualityComparer<T>.Default.Equals(actual, expected); retry++)
+                    {
+                        await Task.Delay(250, ct);
+                        if (requested.HasValue) break;
+                        actual = await read(target, ct);
+                        if (ct.IsCancellationRequested) return;
+                    }
                     if (!requested.HasValue) Value = actual;
                 }
                 while (requested.HasValue);
@@ -151,7 +177,7 @@ internal sealed class TvAudioController
                 Failed = true;
             }
             if (ct.IsCancellationRequested) return;
-            Loading = writing = false;
+            Loading = writing = sending = false;
             notify();
         }
     }

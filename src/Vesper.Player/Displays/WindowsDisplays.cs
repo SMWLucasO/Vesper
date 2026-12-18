@@ -65,7 +65,7 @@ internal sealed partial class WindowsDisplays : IDesktopDisplays
 
     private static void Check(int error)
     {
-        if (error != 0) throw new IOException($"Windows could not configure the displays (error {error}). Try Win + P → Extend.");
+        if (error != 0) throw new IOException($"Windows could not configure the displays (error {error}). Check the TV in Display settings.");
     }
 
     [StructLayout(LayoutKind.Sequential)]
